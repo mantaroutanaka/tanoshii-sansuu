@@ -74,8 +74,14 @@
         </button>
       </div>
 
-      <!-- 7つの学習モード一覧 -->
-      <div class="mode-grid">
+      <div id="home-categories" class="category-tabs" role="tablist" aria-label="べんきょうの なかま">
+        <button type="button" class="btn" role="tab" id="tab-calc" aria-controls="category-calc" aria-selected="true">🔢 けいさん</button>
+        <button type="button" class="btn" role="tab" id="tab-shapes" aria-controls="category-shapes" aria-selected="false" tabindex="-1">🔺 かたち</button>
+        <button type="button" class="btn" role="tab" id="tab-measure" aria-controls="category-measure" aria-selected="false" tabindex="-1">🕒 とけい・はかる</button>
+        <button type="button" class="btn" role="tab" id="tab-data" aria-controls="category-data" aria-selected="false" tabindex="-1">📊 グラフ・かず</button>
+      </div>
+
+      <div id="category-shapes" class="mode-grid hidden" role="tabpanel" aria-labelledby="tab-shapes">
         <!-- NEW! 7. 🧊 りったい パズル（みえる かたち）を目立つ位置にも配置 -->
         <button class="btn btn-orange mode-card-btn" onclick="openCubeMode('proj')" style="border:3px solid #FEF08A;">
           <div class="mode-card-left">
@@ -111,6 +117,8 @@
           </div>
         </button>
 
+      </div>
+      <div id="category-calc" class="mode-grid" role="tabpanel" aria-labelledby="tab-calc">
         <!-- 1. ➕ 10までの たしざん -->
         <button class="btn btn-pink mode-card-btn" onclick="startQuizMode('add_easy')">
           <div class="mode-card-left">
@@ -185,6 +193,11 @@
             <span style="font-size:1.2rem;">▶</span>
           </div>
         </button>
+      </div>
+
+      <div id="category-measure" class="mode-grid hidden" role="tabpanel" aria-labelledby="tab-measure"></div>
+      <div id="category-data" class="mode-grid hidden" role="tabpanel" aria-labelledby="tab-data">
+        <p>グラフの あそびは じゅんびちゅう。</p>
       </div>
 
       <!-- シールちょうボタン -->
@@ -591,5 +604,6 @@
   <script src="js/calc.js"></script>
   <script src="js/shape2d.js"></script>
   <script src="js/shape3d.js"></script>
+  <script src="js/clock.js"></script>
 </body>
 </html>

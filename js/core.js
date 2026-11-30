@@ -207,11 +207,7 @@ function setAllSwTexts(sec) {
 function startStopwatch() {
   stopStopwatch();
   elapsedSeconds = 0;
-  const pills = [
-    document.getElementById('quiz-stopwatch'),
-    document.getElementById('shapes-stopwatch'),
-    document.getElementById('cube-stopwatch')
-  ];
+  const pills = document.querySelectorAll('.stopwatch-pill');
   if (!state.stopwatchEnabled) {
     pills.forEach(p => p && p.classList.add('hidden'));
     return;
@@ -281,14 +277,36 @@ function updateHomeBadges() {
 /* ==========================================================================
    5. 画面遷移・進捗バー・正解オーバーレイ
    ========================================================================== */
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function shakeEl(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('anim-shake');
+  void el.offsetWidth;
+  el.classList.add('anim-shake');
+}
+
+const registeredModes = new Map();
+
 function showScreen(name) {
   state.screen = name;
   ['home', 'quiz', 'shapes', 'cubes', 'result', 'stickers'].forEach(s => {
     document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
   });
+  for (const mode of registeredModes.values()) {
+    mode.screen.classList.toggle('hidden', mode.screen !== registeredModes.get(name)?.screen);
+  }
 
   const isHome = name === 'home';
-  const isPlay = (name === 'quiz' || name === 'shapes' || name === 'cubes');
+  const isPlay = (name === 'quiz' || name === 'shapes' || name === 'cubes' || registeredModes.has(name));
   document.getElementById('btn-home').classList.toggle('hidden', isHome);
   document.getElementById('header-brand').classList.toggle('hidden', !isHome);
   document.getElementById('header-home-right').classList.toggle('hidden', !isHome);
@@ -398,7 +416,8 @@ function showResultScreen(opts) {
 
 function replayCurrentMode() {
   const src = state.lastResultSource;
-  if (src === 'shape_count') openShapesMode('count');
+  if (registeredModes.has(src)) registeredModes.get(src).start();
+  else if (src === 'shape_count') openShapesMode('count');
   else if (src === 'shape_build') openShapesMode('build');
   else if (src === 'cube_proj') openCubeMode('proj');
   else if (src === 'cube_count') openCubeMode('count');
@@ -554,9 +573,74 @@ function animateConfetti() {
 /* ==========================================================================
    12. 初期化
    ========================================================================== */
-window.onload = function () {
+function initHomeCategories() {
+  const tablist = document.getElementById('home-categories');
+  const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+  function select(tab) {
+    for (const candidate of tabs) {
+      const active = candidate === tab;
+      candidate.setAttribute('aria-selected', String(active));
+      candidate.tabIndex = active ? 0 : -1;
+      document.getElementById(candidate.getAttribute('aria-controls')).classList.toggle('hidden', !active);
+    }
+    soundTap();
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', event => {
+      const movement = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -2, ArrowDown: 2 };
+      let target;
+      if (Object.hasOwn(movement, event.key)) target = (index + movement[event.key] + tabs.length) % tabs.length;
+      else if (event.key === 'Home') target = 0;
+      else if (event.key === 'End') target = tabs.length - 1;
+      else return;
+      event.preventDefault();
+      select(tabs[target]);
+      tabs[target].focus();
+    });
+  });
+}
+
+function registerMode(mode) {
+  registeredModes.set(mode.id, mode);
+  document.getElementById(`category-${mode.category}`).append(mode.card);
+  document.getElementById('screen-result').before(mode.screen);
+  mode.card.addEventListener('click', mode.start);
+}
+
+function startSession({ modeId, total = 10 }) {
+  clearPendingTimers();
+  document.getElementById('correct-overlay').classList.add('hidden');
+  resetStopwatch();
+  showScreen(modeId);
+  startStopwatch();
+
+  let index = 0;
+  let stars = 0;
+  updateHeaderProgress(1, total, stars);
+  return {
+    nextStep({ firstTry, result, render }) {
+      if (index >= total || state.screen !== modeId) return;
+      index += 1;
+      if (firstTry) stars += 1;
+      updateHeaderProgress(Math.min(index + 1, total), total, stars);
+      if (index === total) showResultScreen(result(stars, total));
+      else render(index);
+    },
+    stopStopwatch
+  };
+}
+
+window.SansuApp = {
+  registerMode, startSession, showCorrectOverlay,
+  soundTap, soundHint, soundCorrect, soundWrong, formatColon, shuffleArray,
+  getBestTime: key => state.bestTimes[key]
+};
+
+window.addEventListener('load', () => {
   resizeAllCanvases();
   initCubeCanvasPointerEvents();
   loadSavedData();
+  initHomeCategories();
   showScreen('home');
-};
+});

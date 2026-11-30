@@ -1,15 +1,6 @@
 /* ==========================================================================
    6. 計算5モード（10マスフレーム＆さくらんぼ計算ヒント）
    ========================================================================== */
-function shuffleArray(arr) {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 function generateQuizQuestions(mode) {
   const pool = [];
   if (mode === 'add_easy') {
@@ -208,14 +199,6 @@ function deleteQuizDigit() {
   soundTap();
   state.quizInput = state.quizInput.slice(0, -1);
   renderQuizEquation();
-}
-
-function shakeEl(id) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.classList.remove('anim-shake');
-  void el.offsetWidth;
-  el.classList.add('anim-shake');
 }
 
 function checkQuizAnswer() {

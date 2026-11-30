@@ -1050,3 +1050,139 @@ body {
   to   { opacity: 1; transform: translateY(0); }
 }
 .anim-reveal { animation: revealUp 0.28s ease-out both; }
+
+.category-tabs,
+.clock-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.category-tabs {
+  margin: 0 0 12px;
+}
+
+.category-tabs .btn,
+.clock-controls .btn,
+.clock-controls select {
+  min-height: 44px;
+  border-radius: 14px;
+}
+
+.category-tabs .btn,
+.clock-controls [data-mode],
+.clock-controls [data-level] {
+  padding: 7px;
+  background: #fff;
+  color: #334155;
+  border: 2px solid #bfdbfe;
+}
+
+.category-tabs [aria-selected="true"],
+.clock-controls [aria-pressed="true"]:is([data-mode], [data-level]) {
+  background: #075985;
+  border-color: #075985;
+  color: #fff;
+}
+
+.clock-screen {
+  display: grid;
+  gap: 10px;
+}
+
+.clock-levels {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.clock-levels .btn {
+  font-size: .85rem;
+}
+
+.clock-card {
+  padding: 12px;
+  border: 2px solid #bae6fd;
+  border-radius: 22px;
+  background: #fff;
+  text-align: center;
+}
+
+.clock-card h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+#clock-face {
+  display: block;
+  width: min(100%, 250px);
+  margin: 0 auto;
+  user-select: none;
+}
+
+.clock-numbers,
+.clock-minute-labels {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 800;
+  fill: #334155;
+}
+
+.clock-minute-labels {
+  font-size: 11px;
+  fill: #9a3412;
+}
+
+.clock-draggable {
+  touch-action: none;
+}
+
+.clock-draggable #clock-minute-hand {
+  cursor: grab;
+}
+
+.clock-hand-key {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 8px;
+  font-size: .84rem;
+}
+
+.clock-controls select {
+  min-width: 64px;
+  max-width: 100%;
+  background: #eff6ff;
+  color: #172554;
+  border: 2px solid #93c5fd;
+  font: inherit;
+  font-size: 1.1rem;
+}
+
+.clock-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+#clock-best,
+#clock-feedback {
+  color: #7c2d12;
+  font-weight: 700;
+}
+
+#clock-feedback {
+  min-height: 1.4em;
+  margin: 4px 0;
+}
+
+.clock-card-sub {
+  display: block;
+}
+
+@media (min-width: 560px) {
+  .category-tabs,
+  #clock-set-controls {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
