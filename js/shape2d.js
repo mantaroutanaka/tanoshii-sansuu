@@ -448,11 +448,33 @@ function renderShapeBuildSvg() {
   svg.innerHTML = html;
 }
 
+function getBuildCellCoverage(pieces) {
+  const cells = new Map();
+  for (const { x, y, o } of pieces) {
+    const key = `${x},${y}`;
+    const orientations = cells.get(key) || [];
+    orientations.push(o);
+    cells.set(key, orientations);
+  }
+  for (const [key, orientations] of cells) {
+    const [first, second] = orientations;
+    // Either pair of complementary triangles fills the entire cell.
+    const coverage = orientations.length === 2 && ORI_COMPLEMENT[first] === second
+      ? 'square' : orientations.sort().join(',');
+    cells.set(key, coverage);
+  }
+  return cells;
+}
+
 function checkShapeBuildWin() {
   const st = SHAPE_BUILD_STAGES[shapeState.buildIdx];
   if (shapeState.placed.length !== st.pieces.length) return;
-  const targetSet = new Set(st.pieces.map(p => `${p.x},${p.y},${p.o}`));
-  if (!shapeState.placed.every(p => targetSet.has(`${p.x},${p.y},${p.o}`))) return;
+  const target = getBuildCellCoverage(st.pieces);
+  const placed = getBuildCellCoverage(shapeState.placed);
+  if (placed.size !== target.size) return;
+  for (const [cell, coverage] of placed) {
+    if (target.get(cell) !== coverage) return;
+  }
 
   shapeState.clearing = true;
   shapeState.buildClearedSet.add(shapeState.buildIdx);
