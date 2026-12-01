@@ -1415,3 +1415,164 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .graph-cell.anim-fruit { animation: none; }
 }
+
+.measurement-figure,
+.number-line {
+  display: block;
+  width: min(100%, 440px);
+  margin-inline: auto;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+
+.measurement-ribbon {
+  transform: translateX(var(--ribbon-offset));
+  transition: transform .35s ease;
+}
+
+.measurement-aligned .measurement-ribbon {
+  transform: translateX(0);
+}
+
+.measurement-grid {
+  visibility: hidden;
+}
+
+.measurement-counted .measurement-grid {
+  visibility: visible;
+}
+
+.measurement-grid:is(text),
+.number-line text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.measurement-volume {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.measurement-volume .btn {
+  width: 100%;
+  margin-top: 6px;
+  font-size: .85rem;
+}
+
+.measurement-cups,
+.measurement-cup-water,
+.measurement-stream {
+  opacity: 0;
+}
+
+.measurement-vessel-water {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transition: transform .68s linear;
+}
+
+.measurement-poured .measurement-vessel-water {
+  transform: scaleY(0);
+}
+
+.measurement-poured .measurement-cups,
+.measurement-poured .measurement-cup-water {
+  opacity: 1;
+}
+
+.measurement-cup-water {
+  transition: opacity .16s var(--fill-delay) ease-out;
+}
+
+.measurement-poured .measurement-stream {
+  animation: measurement-pour .68s ease-out;
+}
+
+@keyframes measurement-pour {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.bundle-board {
+  display: grid;
+  grid-template-columns: minmax(76px, 1fr) minmax(0, 2fr);
+  gap: 8px;
+}
+
+.bundle-tray {
+  min-width: 0;
+  padding: 7px;
+  border: 2px solid #bfdbfe;
+  border-radius: 14px;
+  background: #eff6ff;
+}
+
+.bundle-tray p,
+.bundle-prompt {
+  margin: 0 0 7px;
+  font-weight: 800;
+}
+
+.bundle-tray p {
+  color: #1e3a8a;
+  font-size: .87rem;
+}
+
+.bundle-loose,
+.bundle-rods {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+
+.bundle-loose {
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+}
+
+.bundle-loose span {
+  height: clamp(9px, 3vw, 16px);
+  border: 1px solid #2563eb;
+  border-radius: 3px;
+  background: #93c5fd;
+}
+
+.bundle-rods {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bundle-rod {
+  border: 1px solid #047857;
+  border-radius: 4px;
+  background: #a7f3d0;
+  color: #064e3b;
+  font-size: .82rem;
+  font-weight: 800;
+}
+
+.bundle-question:empty {
+  display: none;
+}
+
+.number-line {
+  fill: #1e293b;
+}
+
+.number-line .line-jump {
+  fill: #047857;
+  font-size: 13px;
+}
+
+.number-line .line-missing {
+  fill: #92400e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .measurement-ribbon,
+  .measurement-vessel-water,
+  .measurement-cup-water { transition: none; }
+  .measurement-poured .measurement-stream,
+  .bundle-rod { animation: none; }
+}
