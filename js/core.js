@@ -603,9 +603,11 @@ function initHomeCategories() {
 
 function registerMode(mode) {
   registeredModes.set(mode.id, mode);
-  document.getElementById(`category-${mode.category}`).append(mode.card);
-  document.getElementById('screen-result').before(mode.screen);
-  mode.card.addEventListener('click', mode.start);
+  if (!mode.screen.isConnected) document.getElementById('screen-result').before(mode.screen);
+  if (mode.card) {
+    document.getElementById(`category-${mode.category}`).append(mode.card);
+    mode.card.addEventListener('click', mode.start);
+  }
 }
 
 function startSession({ modeId, total = 10 }) {

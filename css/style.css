@@ -1186,3 +1186,232 @@ body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.step-quiz,
+.step-body {
+  display: grid;
+  gap: 12px;
+}
+
+.step-tabs,
+.step-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.step-tabs .btn,
+.step-body .btn {
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 14px;
+}
+
+.step-tabs [aria-pressed="true"] {
+  color: #fff;
+  background: #075985;
+  border-color: #075985;
+}
+
+.step-status {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-card {
+  padding: 10px;
+  border: 2px solid #bae6fd;
+  border-radius: 22px;
+  background: #fff;
+  text-align: center;
+}
+
+.step-card-sub {
+  display: block;
+}
+
+.step-question {
+  margin: 4px 0 12px;
+  font-size: 1.18rem;
+  line-height: 1.5;
+}
+
+.step-best,
+.step-feedback {
+  color: #7c2d12;
+  font-weight: 700;
+}
+
+.step-feedback {
+  min-height: 1.4em;
+  margin: 5px 0 0;
+}
+
+.step-hint {
+  margin: 0;
+  padding: 8px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #78350f;
+}
+
+.step-hint-btn {
+  justify-self: center;
+}
+
+.picture-graph {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  width: min(100%, 440px);
+  margin-inline: auto;
+  border: 2px solid #a7f3d0;
+  border-radius: 12px;
+  background: #f0fdf4;
+  overflow: hidden;
+}
+
+.graph-column + .graph-column {
+  border-left: 1px solid #a7f3d0;
+}
+
+.graph-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  border-bottom: 2px solid #65a30d;
+}
+
+.graph-cell {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  border-top: 1px solid transparent;
+  font-size: 1.35rem;
+}
+
+.graph-guides .graph-cell {
+  border-top: 1px dashed #5b7969;
+}
+
+.graph-guides .graph-cell.graph-excess {
+  border-inline: 2px solid #c2410c;
+  background: #ffedd5;
+}
+
+.graph-guides .graph-cell.graph-excess-first {
+  border-bottom: 2px solid #c2410c;
+}
+
+.graph-guides .graph-cell.graph-excess-last {
+  border-top: 2px solid #c2410c;
+}
+
+.graph-label {
+  display: block;
+  padding: 4px 2px;
+  font-size: .84rem;
+  font-weight: 800;
+}
+
+.graph-tray {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 5px;
+}
+
+.graph-tray .btn {
+  font-size: 1.28rem;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.graph-sort-note {
+  margin: 0;
+  color: #475569;
+  font-size: .85rem;
+}
+
+.graph-column.graph-drop-hover {
+  background: #d1fae5;
+  box-shadow: inset 0 0 0 2px #047857;
+}
+
+.graph-tray .graph-drag-source {
+  opacity: .4;
+}
+
+.graph-drag-ghost {
+  position: fixed;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 2px solid #7dd3fc;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 12px #0f172a33;
+  font-size: 1.35rem;
+}
+
+.graph-tray .graph-placed {
+  visibility: hidden;
+}
+
+.position-board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(44px, 1fr));
+  gap: 5px;
+  width: min(100%, 360px);
+  margin-inline: auto;
+}
+
+.position-board .btn {
+  padding: 3px;
+  font-size: 1.3rem;
+}
+
+.position-lockers .btn {
+  min-height: 50px;
+}
+
+.position-hint p {
+  margin: 0 0 5px;
+}
+
+.position-hint ol {
+  display: flex;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.position-hint li {
+  display: grid;
+  justify-items: center;
+  flex: 1;
+  min-width: 0;
+  font-size: .88rem;
+}
+
+.position-hint li span:last-child {
+  min-width: 1.1em;
+  padding-inline: 2px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.position-hint .position-self {
+  border-radius: 6px;
+  background: #fde68a;
+  color: #92400e;
+  font-weight: 900;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graph-cell.anim-fruit { animation: none; }
+}
