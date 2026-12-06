@@ -94,6 +94,23 @@ function computeProjection(cubes, view) {
 function gridSig(g) {
   return g.map(r => r.join('')).join('');
 }
+// 上から見た形は向きや位置だけが違う場合も同じ形として扱う。
+function topShapeSig(g) {
+  const keys = [];
+  let rotated = g;
+  for (let i = 0; i < 4; i++) {
+    const cells = [];
+    rotated.forEach((row, r) => row.forEach((v, c) => {
+      if (v) cells.push([r, c]);
+    }));
+    if (!cells.length) return '';
+    const minR = Math.min(...cells.map(p => p[0]));
+    const minC = Math.min(...cells.map(p => p[1]));
+    keys.push(cells.map(([r,c]) => (r-minR)*3+c-minC).sort((a,b)=>a-b).join(','));
+    rotated = rotGrid90(rotated);
+  }
+  return keys.sort()[0];
+}
 function cloneGrid(g) {
   return g.map(r => r.slice());
 }
@@ -129,7 +146,8 @@ function countCells(g) {
 /** 4択用の賢い不正解候補3つを重複なしで生成 */
 function generateProjectionChoices(cubes, view) {
   const correct = computeProjection(cubes, view);
-  const correctKey = gridSig(correct);
+  const choiceKey = view === 'top' ? topShapeSig : gridSig;
+  const correctKey = choiceKey(correct);
   const used = new Set([correctKey]);
   const distractors = [];
   const needGravity = (view !== 'top');
@@ -139,7 +157,7 @@ function generateProjectionChoices(cubes, view) {
     const c = countCells(g);
     if (c < 1 || c > 9) return;
     if (needGravity && !isGravityValid(g)) return;
-    const k = gridSig(g);
+    const k = choiceKey(g);
     if (!used.has(k)) {
       used.add(k);
       distractors.push(g);
@@ -153,12 +171,7 @@ function generateProjectionChoices(cubes, view) {
   const otherViews = shuffleArray(['top', 'front', 'right', 'left'].filter(v => v !== view));
   otherViews.forEach(ov => tryAdd(computeProjection(cubes, ov)));
 
-  // 3. うえ視点なら回転・上下反転も有力なダミー
-  if (view === 'top') {
-    tryAdd(rotGrid90(correct));
-    tryAdd(flipGridV(correct));
-    tryAdd(rotGrid90(rotGrid90(correct)));
-  }
+  // 3. 上面図の回転だけが異なる候補は出題しない。
 
   // 4. 1マス増減・移動（重力ルール厳守）
   const singleMutants = [];
@@ -186,6 +199,12 @@ function generateProjectionChoices(cubes, view) {
     } else {
       for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) g[r][c] = Math.random() < 0.48 ? 1 : 0;
     }
+    tryAdd(g);
+  }
+
+  // 乱数に依存せず必ず4択を完成させる。
+  for (let mask = 1; mask < 512 && distractors.length < 3; mask++) {
+    const g = Array.from({length: 3}, (_, r) => Array.from({length: 3}, (_, c) => (mask >> (r * 3 + c)) & 1));
     tryAdd(g);
   }
 
