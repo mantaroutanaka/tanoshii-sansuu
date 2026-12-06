@@ -272,6 +272,16 @@ function updateHomeBadges() {
   };
   showMinBest('best-badge-shapes', ['shape_count', 'shape_build']);
   showMinBest('best-badge-cubes',  ['cube_proj', 'cube_count']);
+  // 登録型ゲームは同じ画面を共有するサブモードの記録を集約する。
+  for (const mode of registeredModes.values()) {
+    if (!mode.card) continue;
+    const keys = [...registeredModes.values()]
+      .filter(other => other.screen === mode.screen && (!other.card || other === mode))
+      .map(other => other.id);
+    const recordKeys = Object.keys(state.bestTimes).filter(key =>
+      keys.some(id => key === id || key.startsWith(id + '_')));
+    showMinBest('best-badge-' + mode.id, recordKeys);
+  }
 }
 
 /* ==========================================================================
@@ -606,6 +616,15 @@ function registerMode(mode) {
   if (!mode.screen.isConnected) document.getElementById('screen-result').before(mode.screen);
   if (mode.card) {
     document.getElementById(`category-${mode.category}`).append(mode.card);
+    const badge = document.createElement('span');
+    badge.id = 'best-badge-' + mode.id;
+    badge.className = 'badge-best hidden';
+    const right = document.createElement('span');
+    right.className = 'mode-card-right';
+    const arrow = mode.card.lastElementChild;
+    right.append(badge);
+    if (arrow && arrow.getAttribute('aria-hidden') === 'true') right.append(arrow);
+    mode.card.append(right);
     mode.card.addEventListener('click', mode.start);
   }
 }
