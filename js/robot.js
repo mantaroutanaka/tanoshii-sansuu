@@ -65,7 +65,7 @@
     const downText = `${down}から ${row}だんめ`;
     const treasure = layout[target];
     const useCoordinates = questionType === 'location';
-    const hintAcross = questionType === 'column';
+    const hintRow = useCoordinates || questionType === 'column';
     const position = `${downText}、${acrossText}`;
     const prompt = useCoordinates
       ? `${position}を タップしてね！`
@@ -80,13 +80,12 @@
         const hint = document.createElement('p');
         hint.className = 'step-hint hidden';
         hint.textContent = useCoordinates
-          ? `${down}から だんを、${across}から ばんを かぞえよう。`
-          : `${hintAcross ? across : down}から かぞえよう。`;
+          ? `${downText}の よこいちれつを みてみよう。${across}からは じぶんで かぞえてね。`
+          : `${hintRow ? down : across}から かぞえよう。`;
         const hintButton = app.stepHintButton(hint, visible => {
           cells.forEach((cell, index) => {
             const [col, line] = coordinates(index, 4);
-            const inHint = ((useCoordinates || hintAcross) && line === y) ||
-              ((useCoordinates || !hintAcross) && col === x);
+            const inHint = hintRow ? line === y : col === x;
             cell.classList.toggle('robot-cell-hint', visible && inHint);
           });
         });
