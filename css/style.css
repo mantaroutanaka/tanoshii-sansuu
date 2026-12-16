@@ -1593,6 +1593,26 @@ body {
   font-size: clamp(1.3rem, 6vw, 2rem);
 }
 
+button.robot-cell {
+  padding: 0;
+  color: inherit;
+  font-family: inherit;
+  touch-action: manipulation;
+}
+
+button.robot-cell:enabled {
+  cursor: pointer;
+}
+
+button.robot-cell:enabled:active {
+  box-shadow: inset 0 0 0 2px #0369a1;
+}
+
+button.robot-cell:focus-visible {
+  outline: 3px solid #0369a1;
+  outline-offset: -3px;
+}
+
 .robot-cell-hint,
 .robot-cell-goal {
   border-color: #fbbf24;
@@ -1627,17 +1647,6 @@ body {
 
 .robot-piece-reset {
   transition: none;
-}
-
-.robot-treasure-choices {
-  grid-template-columns: repeat(4, minmax(44px, 1fr));
-  width: min(100%, 360px);
-  margin-inline: auto;
-  font-size: 1.3rem;
-}
-
-.robot-treasure-choices .btn {
-  font-size: inherit;
 }
 
 .robot-commands {

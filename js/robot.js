@@ -11,14 +11,20 @@
   const randomItem = values => values[Math.floor(Math.random() * values.length)];
   const coordinates = (index, size) => [index % size, Math.floor(index / size)];
 
-  function makeBoard(size, values) {
+  function makeBoard(size, values, onCellClick) {
     const board = document.createElement('div');
     board.className = 'position-board robot-board';
     board.style.setProperty('--columns', size);
-    const cells = values.map(value => {
-      const cell = document.createElement('div');
+    const cells = values.map((value, index) => {
+      const cell = document.createElement(onCellClick ? 'button' : 'div');
       cell.className = 'robot-cell';
       cell.textContent = value;
+      if (onCellClick) {
+        const [x, y] = coordinates(index, size);
+        cell.type = 'button';
+        cell.setAttribute('aria-label', `ひだりから ${x + 1}ばんめ、うえから ${y + 1}だんめ、${value}`);
+        cell.addEventListener('click', () => onCellClick(index));
+      }
       return cell;
     });
     board.append(...cells);
@@ -51,80 +57,75 @@
     };
   }
 
-  function treasureStep(layout, target, across, down, ask) {
+  function treasureStep(layout, target, across, down, questionType) {
     const [x, y] = coordinates(target, 4);
     const column = across === 'みぎ' ? 4 - x : x + 1;
     const row = down === 'した' ? 4 - y : y + 1;
     const acrossText = `${across}から ${column}ばんめ`;
     const downText = `${down}から ${row}だんめ`;
     const treasure = layout[target];
-    const findTreasure = ask === 'treasure';
-    const askColumn = ask === 'column';
-    const correct = findTreasure ? treasure : askColumn ? column : row;
-    const unit = askColumn ? 'ばんめ' : 'だんめ';
-    const prompt = findTreasure
-      ? `${downText}、${acrossText}には なにが いる？`
-      : `${treasure}は ${askColumn ? across : down}から なん${unit}？`;
-    const options = findTreasure
-      ? app.shuffleArray([treasure, ...app.shuffleArray(layout.filter(item => item !== treasure)).slice(0, 3)])
-      : app.shuffleArray([1, 2, 3, 4]);
+    const useCoordinates = questionType === 'location';
+    const hintAcross = questionType === 'column';
+    const position = `${downText}、${acrossText}`;
+    const prompt = useCoordinates
+      ? `${position}を タップしてね！`
+      : `${treasure}は どこに いる？ タップしてね！`;
+    const detail = useCoordinates ? `${treasure}が いたね！` : `${treasure}は ${position} だったね`;
 
     return {
       prompt,
-      answer: correct,
+      answer: target,
       render(body, { answer, clearFeedback }) {
-        const { board, cells } = makeBoard(4, layout);
+        const { board, cells } = makeBoard(4, layout, selectCell);
         const hint = document.createElement('p');
         hint.className = 'step-hint hidden';
-        hint.textContent = findTreasure
+        hint.textContent = useCoordinates
           ? `${down}から だんを、${across}から ばんを かぞえよう。`
-          : `${askColumn ? across : down}から かぞえよう。`;
+          : `${hintAcross ? across : down}から かぞえよう。`;
         const hintButton = app.stepHintButton(hint, visible => {
           cells.forEach((cell, index) => {
             const [col, line] = coordinates(index, 4);
-            const inHint = ((findTreasure || askColumn) && line === y) ||
-              ((findTreasure || !askColumn) && col === x);
+            const inHint = ((useCoordinates || hintAcross) && line === y) ||
+              ((useCoordinates || !hintAcross) && col === x);
             cell.classList.toggle('robot-cell-hint', visible && inHint);
           });
         });
         let locked = false;
-        const choices = app.stepChoices(options, (value, label) => {
+        function selectCell(index) {
           if (locked) return;
-          if (value !== correct) {
-            answer(value);
+          if (index !== target) {
+            answer(index);
             return;
           }
           locked = true;
           clearFeedback();
           hintButton.disabled = true;
-          choices.querySelectorAll('button').forEach(button => { button.disabled = true; });
+          cells.forEach(cell => { cell.disabled = true; });
           cells[target].classList.add('robot-cell-found');
-          schedule(() => answer(value, label), 350);
-        }, value => findTreasure ? value : `${value}${unit}`);
-        choices.classList.add('robot-treasure-choices');
-        body.append(board, choices, hintButton, hint);
+          schedule(() => answer(index, detail), 350);
+        }
+        body.append(board, hintButton, hint);
         const schedule = stepTimer(body, board);
       }
     };
   }
 
   function treasureSteps() {
-    const coordinateQuestions = [
+    const directionPairs = [
       ['ひだり', 'うえ'], ['みぎ', 'うえ'], ['ひだり', 'した'], ['みぎ', 'した']
-    ].map(([across, down]) => {
-      const layout = app.shuffleArray(treasures).slice(0, 16);
-      const target = Math.floor(Math.random() * layout.length);
-      return [treasureStep(layout, target, across, down, 'treasure')];
-    });
+    ];
+    const coordinateQuestions = [...directionPairs, ...app.shuffleArray(directionPairs).slice(0, 3)]
+      .map(([across, down]) => [across, down, 'location']);
     const reverseQuestions = [
-      ['ひだり', 'うえ'], ['みぎ', 'した'], [randomItem(['ひだり', 'みぎ']), randomItem(['うえ', 'した'])]
-    ].map(([across, down]) => {
+      ['ひだり', 'うえ', 'column'],
+      ['みぎ', 'した', 'row'],
+      [...randomItem(directionPairs), randomItem(['column', 'row'])]
+    ];
+    return app.shuffleArray([...coordinateQuestions, ...reverseQuestions]).map(([across, down, questionType]) => {
       const layout = app.shuffleArray(treasures).slice(0, 16);
       const target = Math.floor(Math.random() * layout.length);
-      return [treasureStep(layout, target, across, down, 'column'),
-        treasureStep(layout, target, across, down, 'row')];
+      return treasureStep(layout, target, across, down, questionType);
     });
-    return app.shuffleArray([...coordinateQuestions, ...reverseQuestions]).flat();
   }
 
   function nextCell(index, { dx, dy }, size) {
