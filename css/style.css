@@ -1576,3 +1576,119 @@ body {
   .measurement-poured .measurement-stream,
   .bundle-rod { animation: none; }
 }
+
+.robot-board {
+  --robot-gap: 5px;
+  position: relative;
+  gap: var(--robot-gap);
+}
+
+.robot-cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px solid #bae6fd;
+  border-radius: var(--radius-sm);
+  background: #f0f9ff;
+  font-size: clamp(1.3rem, 6vw, 2rem);
+}
+
+.robot-cell-hint,
+.robot-cell-goal {
+  border-color: #fbbf24;
+  background: #fef3c7;
+}
+
+.robot-cell.robot-cell-found {
+  border-color: var(--emerald-dark);
+  background: #d1fae5;
+  box-shadow: inset 0 0 0 2px var(--emerald);
+}
+
+.robot-cell-wall {
+  border-color: #fda4af;
+  background: #fff1f2;
+}
+
+.robot-piece {
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: calc((100% - (var(--columns) - 1) * var(--robot-gap)) / var(--columns));
+  aspect-ratio: 1;
+  font-size: clamp(1.5rem, 7vw, 2.4rem);
+  pointer-events: none;
+  transform: translate(
+    calc(var(--robot-x) * (100% + var(--robot-gap))),
+    calc(var(--robot-y) * (100% + var(--robot-gap))));
+  transition: transform .22s ease-in-out;
+}
+
+.robot-piece-reset {
+  transition: none;
+}
+
+.robot-treasure-choices {
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+  width: min(100%, 360px);
+  margin-inline: auto;
+  font-size: 1.3rem;
+}
+
+.robot-treasure-choices .btn {
+  font-size: inherit;
+}
+
+.robot-commands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 56px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 2px dashed #7dd3fc;
+  border-radius: var(--radius-sm);
+  background: #f0f9ff;
+}
+
+.robot-commands li {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #c4b5fd;
+  border-radius: 10px;
+  background: #ede9fe;
+  font-size: 1.25rem;
+}
+
+.robot-commands .robot-command-active {
+  border-color: #0284c7;
+  background: #bae6fd;
+}
+
+.robot-commands .robot-command-failed {
+  border-color: var(--rose-dark);
+  background: #ffe4e6;
+  box-shadow: 0 0 0 2px var(--rose);
+}
+
+.robot-directions,
+.robot-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.robot-directions {
+  grid-template-columns: repeat(4, minmax(44px, 1fr));
+}
+
+.robot-actions {
+  grid-template-columns: repeat(3, minmax(44px, 1fr));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .robot-piece { transition: none; }
+}
