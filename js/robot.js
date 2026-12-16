@@ -241,10 +241,16 @@
           updateControls();
         }
 
-        function runCommand(index) {
+        function runCommand(index, reachedGoal = false) {
           const command = commands[index];
           if (!command) {
-            fail('まだ ⭐に ついていないよ。');
+            if (position === goal) {
+              answer(true, `⭐は ひだりから ${goalX + 1}ばんめ、うえから ${goalY + 1}だんめ だったね`);
+            } else {
+              fail(reachedGoal
+                ? 'とちゅうで ⭐を とおりすぎちゃったね。さいごに ⭐で とまるように しよう！'
+                : 'まだ ⭐に ついていないよ。');
+            }
             return;
           }
           const { direction, card } = command;
@@ -257,11 +263,7 @@
           placeRobot(next);
           schedule(() => {
             card.classList.remove('robot-command-active');
-            if (position === goal) {
-              answer(true, `⭐は ひだりから ${goalX + 1}ばんめ、うえから ${goalY + 1}だんめ だったね`);
-            } else {
-              runCommand(index + 1);
-            }
+            runCommand(index + 1, reachedGoal || next === goal);
           }, moveDelay);
         }
 
