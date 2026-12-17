@@ -505,6 +505,10 @@
     ]
   });
 
-  // 検証用に純関数を公開する
-  app.bigNumberTiles = { decompose, reading, decomposeFive, fiveReading };
+  // 検証用に純関数を公開する。タイル描画はタイル即答ドリル（tile-flash.js）と共有する
+  app.bigNumberTiles = {
+    decompose, reading, decomposeFive, fiveReading,
+    plateTile, rodTile, oneTile, fiveTile, fiftyTile, emptyFrame,
+    PLACES, renderPlaceTiles, placeTray, tileBoard
+  };
 })();

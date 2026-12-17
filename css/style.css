@@ -2136,3 +2136,56 @@ button.robot-cell:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .tile-rod.anim-fruit, .tile-five.anim-fruit, .tile-fifty.anim-fruit { animation: none; }
 }
+
+/* タイルそくとうドリル: タイルを大きく見せて即答させる */
+.tile-flash-prompt {
+  margin: 0 0 8px;
+  text-align: center;
+  color: #4c1d95;
+  font-size: 1.3rem;
+  font-weight: 900;
+}
+.tile-flash-area {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 150px;
+  padding: 10px 4px;
+}
+/* ①②は1種類・1つの位を大きく */
+.tile-flash-area > .tile-one { width: clamp(44px, 14vw, 64px); }
+.tile-flash-area > .tile-five,
+.tile-flash-area > .tile-rod { width: clamp(30px, 9vw, 44px); height: clamp(130px, 36vw, 180px); }
+.tile-flash-area > .tile-fifty { width: clamp(110px, 32vw, 150px); height: clamp(130px, 36vw, 180px); }
+.tile-flash-area > .tile-plate { width: clamp(130px, 38vw, 180px); }
+.tile-flash-single-place { min-height: 150px; align-items: center; }
+.tile-flash-single-place .tile-five,
+.tile-flash-single-place .tile-rod { width: clamp(26px, 8vw, 38px); height: clamp(120px, 34vw, 165px); }
+.tile-flash-single-place .tile-fifty { width: clamp(100px, 30vw, 140px); height: clamp(120px, 34vw, 165px); }
+.tile-flash-single-place .tile-one { width: clamp(34px, 10vw, 48px); }
+/* ③④は位のトレイ（名前・個数なし）。2けたは2列 */
+.tile-flash-board-2digit { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); }
+.tile-flash-board .tile-area { min-height: 110px; align-content: center; }
+.tile-flash-board .tile-plate { width: clamp(52px, 15vw, 72px); }
+.tile-flash-board .tile-fifty { width: clamp(60px, 17vw, 80px); height: clamp(84px, 24vw, 110px); }
+.tile-flash-board .tile-rod,
+.tile-flash-board .tile-five { height: clamp(84px, 24vw, 110px); }
+.tile-flash-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+}
+.tile-flash-choice {
+  min-height: 64px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  background: #ede9fe;
+  color: #4c1d95;
+  border: 3px solid #a78bfa;
+  border-radius: 16px;
+}
+.tile-flash-choice:disabled { opacity: .85; }
+.tile-flash-choice-ok { background: #d1fae5; border-color: #059669; color: #065f46; }
+.tile-flash-choice-ng { background: #ffe4e6; border-color: #e11d48; color: #9f1239; }
