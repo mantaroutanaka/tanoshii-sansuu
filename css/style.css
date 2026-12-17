@@ -1891,3 +1891,98 @@ button.robot-cell:focus-visible {
   font-weight: 900;
   color: #047857;
 }
+
+/* タイムアタック入口（ホームで一番大きく・状態表示・小カレンダー・バッジ） */
+.ta-home-slot {
+  display: grid;
+  gap: 8px;
+}
+.ta-home-slot:empty {
+  display: none;
+}
+.ta-hero-card {
+  padding: 20px 18px;
+  border: 4px solid #fde68a;
+  border-radius: 24px;
+  box-shadow: 0 6px 0 0 rgba(180, 83, 9, 0.45);
+}
+.ta-hero-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  font-size: 2.2rem;
+}
+.ta-hero-title {
+  font-size: 1.55rem;
+}
+.ta-hero-status {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.92);
+  color: #9a3412;
+}
+.ta-hero-status.is-todo {
+  animation: bounceTiny 1.6s infinite;
+}
+.ta-hero-status.is-done {
+  color: #047857;
+}
+.ta-hero-status.is-gold {
+  color: #b45309;
+  background: #fef3c7;
+  box-shadow: 0 0 0 2px #fbbf24;
+}
+.ta-home-calendar {
+  background: #fff;
+  border: 2px solid #fde68a;
+  border-radius: 20px;
+  padding: 10px 12px 12px;
+}
+.ta-calendar-compact {
+  width: 100%;
+}
+.ta-calendar-compact .ta-review-line {
+  font-size: 0.9rem;
+}
+.ta-calendar-compact .ta-calendar {
+  gap: 3px;
+}
+.ta-calendar-compact .ta-cal-cell {
+  border-radius: 8px;
+}
+.ta-calendar-compact .ta-cal-num {
+  font-size: 0.62rem;
+}
+.ta-calendar-compact .ta-stamp {
+  width: 66%;
+  font-size: 0.8rem;
+}
+.ta-nudge-badge {
+  align-self: center;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #9a3412;
+  background: #ffedd5;
+  border: 2px solid #fdba74;
+  box-shadow: 0 3px 0 0 #fdba74;
+}
+.ta-tab-btn {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.ta-tab-recommended {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #b45309;
+  background: #fef3c7;
+  border: 1.5px solid #fbbf24;
+  padding: 1px 8px;
+  border-radius: 999px;
+}

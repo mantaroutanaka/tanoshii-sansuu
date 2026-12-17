@@ -615,7 +615,9 @@ function registerMode(mode) {
   registeredModes.set(mode.id, mode);
   if (!mode.screen.isConnected) document.getElementById('screen-result').before(mode.screen);
   if (mode.card) {
-    document.getElementById(`category-${mode.category}`).append(mode.card);
+    const cardParent = (mode.cardTargetId && document.getElementById(mode.cardTargetId)) ||
+      document.getElementById(`category-${mode.category}`);
+    cardParent.append(mode.card);
     const badge = document.createElement('span');
     badge.id = 'best-badge-' + mode.id;
     badge.className = 'badge-best hidden';
@@ -625,7 +627,7 @@ function registerMode(mode) {
     right.append(badge);
     if (arrow && arrow.getAttribute('aria-hidden') === 'true') right.append(arrow);
     mode.card.append(right);
-    mode.card.addEventListener('click', mode.start);
+    mode.card.addEventListener('click', mode.cardStart || mode.start);
   }
 }
 
@@ -654,6 +656,7 @@ function startSession({ modeId, total = 10 }) {
 
 window.SansuApp = {
   registerMode, startSession, showCorrectOverlay,
+  startMode: id => { const mode = registeredModes.get(id); if (mode) mode.start(); },
   soundTap, soundHint, soundCorrect, soundWrong, formatColon, shuffleArray,
   getBestTime: key => state.bestTimes[key]
 };

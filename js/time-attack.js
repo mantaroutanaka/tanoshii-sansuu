@@ -122,6 +122,30 @@
     return cells;
   }
 
+  // 今日のスタンプ状態（入口の状態表示・他モードのバッジ判定）
+  function todayStatus(history, todayStr) {
+    const entry = (history || {})[todayStr];
+    const stageIds = entry ? Object.keys(entry) : [];
+    return {
+      done: stageIds.length > 0,
+      gold: stageIds.some(id => entry[id].gold),
+      stageIds
+    };
+  }
+
+  // おすすめ段階: 目標タイム未クリアの最も低い段階。全クリアなら一番長くやっていない段階
+  function recommendedStageId(history, bestMap) {
+    const best = bestMap || {};
+    const uncleared = STAGES.find(st => !best[st.id] || best[st.id] > st.targetSec * 1000);
+    if (uncleared) return uncleared.id;
+    const lastPlayed = {};
+    Object.keys(history || {}).sort().forEach(date => {
+      Object.keys(history[date]).forEach(id => { lastPlayed[id] = date; });
+    });
+    return STAGES.slice()
+      .sort((a, b) => String(lastPlayed[a.id] || '').localeCompare(String(lastPlayed[b.id] || '')))[0].id;
+  }
+
   function graphPoints(history, stageId) {
     return Object.keys(history || {}).sort()
       .filter(d => history[d][stageId])
@@ -130,7 +154,7 @@
 
   // Nodeでの検証用エクスポート（ブラウザでは無効）
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { STAGES, candidatesFor, generateQuestions, dateKey, formatTenths, recordHistory, stampDays, monthMatrix, graphPoints };
+    module.exports = { STAGES, candidatesFor, generateQuestions, dateKey, formatTenths, recordHistory, stampDays, monthMatrix, graphPoints, todayStatus, recommendedStageId };
   }
   if (typeof window === 'undefined' || !window.SansuApp) return;
 
@@ -156,11 +180,11 @@
   const stageById = id => STAGES.find(st => st.id === id);
 
   // スタンプカレンダー（今月表示・1日1個・段階の色・ベスト更新日は金色）
-  function buildCalendar(history, todayStr) {
+  function buildCalendar(history, todayStr, compact) {
     const now = new Date();
     const year = now.getFullYear(), month = now.getMonth();
     const wrap = document.createElement('div');
-    wrap.className = 'ta-calendar-wrap';
+    wrap.className = 'ta-calendar-wrap' + (compact ? ' ta-calendar-compact' : '');
     const title = document.createElement('p');
     title.className = 'ta-review-line';
     title.textContent = `📅 ${month + 1}がつの スタンプ　ぜんぶで ${stampDays(history)}にち`;
@@ -307,12 +331,27 @@
   const tabButtons = STAGES.map(stage => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn btn-soft-sky';
-    btn.textContent = stage.short;
+    btn.className = 'btn btn-soft-sky ta-tab-btn';
+    const label = document.createElement('span');
+    label.textContent = stage.short;
+    const mark = document.createElement('span');
+    mark.className = 'ta-tab-recommended hidden';
+    mark.textContent = '⭐おすすめ';
+    btn.append(label, mark);
     btn.addEventListener('click', () => { if (stage !== activeStage) start(stage); });
     tabs.append(btn);
     return btn;
   });
+
+  // おすすめ段階にマーク（段階はロックしない）
+  function refreshRecommendedMark() {
+    const recommendedId = recommendedStageId(loadHistory(), loadBest());
+    tabButtons.forEach((btn, i) => {
+      btn.querySelector('.ta-tab-recommended')
+        .classList.toggle('hidden', STAGES[i].id !== recommendedId);
+    });
+    return stageById(recommendedId);
+  }
 
   function stopTimer() {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
@@ -323,6 +362,7 @@
     activeStage = stage;
     const myRun = ++runId;
     stopTimer();
+    refreshRecommendedMark();
     tabButtons.forEach((tab, i) => tab.setAttribute('aria-pressed', String(STAGES[i] === stage)));
 
     const best = loadBest()[stage.id];
@@ -508,6 +548,16 @@
       againBtn.textContent = '🔄 おなじ もんだいで もういちど';
       againBtn.addEventListener('click', () => start(stage));
 
+      // ごほうびに他のあそびへ誘導（まずタイムアタック、つぎに遊び）
+      const robotBtn = document.createElement('button');
+      robotBtn.type = 'button';
+      robotBtn.className = 'btn btn-purple ta-review-btn';
+      robotBtn.textContent = '🤖 ロボットで あそぶ？';
+      robotBtn.addEventListener('click', () => {
+        app.soundTap();
+        if (app.startMode) app.startMode('robot_treasure');
+      });
+
       const resultBtn = document.createElement('button');
       resultBtn.type = 'button';
       resultBtn.className = 'btn btn-emerald ta-review-btn';
@@ -527,7 +577,7 @@
       });
 
       sections.forEach(sec => sec.classList.add('hidden'));
-      body.append(...sections, againBtn, resultBtn);
+      body.append(...sections, againBtn, robotBtn, resultBtn);
       // 順番に表示（スタンプとグラフの今日の点は表示時にアニメーション）
       sections.forEach((sec, i) => {
         setTimeout(() => {
@@ -541,18 +591,88 @@
     render(0);
   }
 
+  /* ---------- 入口設計（ホームで一番大きく・状態表示・小カレンダー） ---------- */
   const card = document.createElement('button');
   card.type = 'button';
-  card.className = 'btn btn-orange mode-card-btn';
+  card.className = 'btn btn-orange mode-card-btn ta-hero-card';
   card.innerHTML = `
     <span class="mode-card-left">
-      <span class="mode-icon-box" aria-hidden="true">⏱️</span>
-      <span><span class="mode-title">タイムアタック</span><span class="mode-sub step-card-sub">10もん　まいにち おなじ もんだい</span></span>
+      <span class="mode-icon-box ta-hero-icon" aria-hidden="true">⏱️</span>
+      <span>
+        <span class="mode-title ta-hero-title">タイムアタック</span>
+        <span class="mode-sub step-card-sub">10もん　まいにち おなじ もんだい</span>
+        <span class="ta-hero-status"></span>
+      </span>
     </span>
     <span aria-hidden="true">▶</span>`;
+  const heroStatus = card.querySelector('.ta-hero-status');
+  const homeCalendarBox = document.createElement('div');
+  homeCalendarBox.className = 'ta-home-calendar';
+
+  function refreshEntrance() {
+    const history = loadHistory();
+    const todayStr = dateKey(new Date());
+    const status = todayStatus(history, todayStr);
+    const recommended = refreshRecommendedMark();
+    if (status.gold) {
+      heroStatus.textContent = '🌟 きんいろ スタンプ ゲットずみ！';
+      heroStatus.className = 'ta-hero-status is-gold';
+    } else if (status.done) {
+      heroStatus.textContent = '⭐ きょうの スタンプ ゲットずみ！';
+      heroStatus.className = 'ta-hero-status is-done';
+    } else {
+      heroStatus.textContent = `⭐ きょうの スタンプ まだだよ！　おすすめ：${recommended.short}`;
+      heroStatus.className = 'ta-hero-status is-todo';
+    }
+    homeCalendarBox.replaceChildren(buildCalendar(history, todayStr, true));
+    return status;
+  }
+
+  /* ---------- 他のモードを開いたときの小さなバッジ ---------- */
+  const nudgeBadge = document.createElement('button');
+  nudgeBadge.type = 'button';
+  nudgeBadge.className = 'btn ta-nudge-badge hidden';
+  nudgeBadge.textContent = '⏱️ きょうの タイムアタック まだだよ ▶';
+  nudgeBadge.addEventListener('click', () => start(refreshRecommendedMark()));
+  const appContainer = document.querySelector('.app-container');
+  if (appContainer) {
+    const header = appContainer.querySelector('.app-header');
+    if (header) header.after(nudgeBadge); else appContainer.prepend(nudgeBadge);
+  }
+
+  function refreshNudgeBadge() {
+    const visible = Array.from(document.querySelectorAll('main'))
+      .find(main => !main.classList.contains('hidden'));
+    const onOtherMode = visible &&
+      !['screen-home', 'screen-result', 'screen-stickers', 'screen-time-attack'].includes(visible.id);
+    const done = todayStatus(loadHistory(), dateKey(new Date())).done;
+    nudgeBadge.classList.toggle('hidden', !(onOtherMode && !done));
+  }
+
+  // 画面遷移（class の付け外し）に合わせて入口とバッジを更新する
+  let refreshQueued = false;
+  new MutationObserver(() => {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    requestAnimationFrame(() => {
+      refreshQueued = false;
+      const home = document.getElementById('screen-home');
+      if (home && !home.classList.contains('hidden')) refreshEntrance();
+      refreshNudgeBadge();
+    });
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
   STAGES.forEach((stage, index) => app.registerMode({
     id: stage.id, category: 'calc', screen, card: index === 0 ? card : null,
+    cardTargetId: 'ta-home-slot',
+    // 入口からはおすすめ段階で開始する（段階タブで自由に切り替え可）
+    cardStart: () => start(refreshRecommendedMark()),
     start: () => start(stage)
   }));
+
+  // カードのうしろに小カレンダーを置く
+  const homeSlot = document.getElementById('ta-home-slot');
+  if (homeSlot) homeSlot.append(homeCalendarBox);
+  refreshEntrance();
+  refreshNudgeBadge();
 })();
