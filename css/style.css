@@ -1701,3 +1701,106 @@ button.robot-cell:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .robot-piece { transition: none; }
 }
+
+/* タイムアタック */
+.ta-tabs {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ta-timer {
+  font-weight: 900;
+  font-size: 1.15rem;
+  color: #9a3412;
+  background: #ffedd5;
+  border: 2px solid #fdba74;
+  border-radius: 999px;
+  padding: 4px 14px;
+}
+.ta-target {
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #78350f;
+}
+.ta-equation {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #1e3a5f;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 16px;
+}
+.ta-slot {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4em;
+  min-height: 1.4em;
+  padding: 0 6px;
+  border: 3px dashed #f59e0b;
+  border-radius: 14px;
+  background: #fffbeb;
+  color: #b45309;
+}
+.ta-slot-ok {
+  border-style: solid;
+  border-color: #10b981;
+  background: #ecfdf5;
+  color: #065f46;
+}
+.ta-slot-ng {
+  border-style: solid;
+  border-color: #f43f5e;
+  background: #fff1f2;
+  color: #9f1239;
+}
+.ta-keypad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  width: min(100%, 440px);
+  margin-inline: auto;
+}
+.ta-num-btn {
+  min-height: 64px;
+  font-size: 1.7rem;
+}
+.ta-num-btn:disabled {
+  opacity: 0.55;
+}
+.ta-erase-btn {
+  justify-self: center;
+  padding: 8px 22px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+}
+.ta-feedback {
+  font-size: 1.15rem;
+}
+.ta-review {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.ta-review-line {
+  margin: 0;
+  font-weight: 900;
+  font-size: 1.05rem;
+  color: #78350f;
+}
+.ta-review-mistake {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #9f1239;
+  background: #fff1f2;
+  border: 2px solid #fecdd3;
+  border-radius: 12px;
+  padding: 6px 14px;
+}
+.ta-review-btn {
+  justify-self: center;
+  min-width: min(100%, 340px);
+  padding: 13px 20px;
+  border-radius: 16px;
+  font-size: 1.05rem;
+}
