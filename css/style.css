@@ -1943,7 +1943,10 @@ button.robot-cell:focus-visible {
   padding: 10px 12px 12px;
 }
 .ta-calendar-compact {
-  width: 100%;
+  /* ホームの小カレンダーは「小」らしく上限を付ける（100%だと
+     コンテナ幅いっぱいに広がり、セルが正方形のため縦に大きくなる） */
+  width: min(100%, 300px);
+  margin-inline: auto;
 }
 .ta-calendar-compact .ta-review-line {
   font-size: 0.9rem;
@@ -2095,6 +2098,7 @@ button.robot-cell:focus-visible {
   justify-content: center;
   gap: 2px;
   width: clamp(58px, 16vw, 78px);
+  max-width: 100%;
   min-height: 72px;
   border: 3px dashed #94a3b8;
   border-radius: 12px;
@@ -2166,7 +2170,9 @@ button.robot-cell:focus-visible {
 /* ③④は位のトレイ（名前・個数なし）。2けたは2列 */
 .tile-flash-board-2digit { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); }
 .tile-flash-board .tile-area { min-height: 110px; align-content: center; }
-.tile-flash-board .tile-plate { width: clamp(52px, 15vw, 72px); }
+/* ④3けたで板9枚でもスマホ幅で2枚並び・5行に収まる大きさにする
+   （15vwだと390px幅で約59px、百のトレイ内幅約116pxに2枚並ばず1列になる） */
+.tile-flash-board .tile-plate { width: clamp(40px, 12vw, 72px); }
 .tile-flash-board .tile-fifty { width: clamp(60px, 17vw, 80px); height: clamp(84px, 24vw, 110px); }
 .tile-flash-board .tile-rod,
 .tile-flash-board .tile-five { height: clamp(84px, 24vw, 110px); }
