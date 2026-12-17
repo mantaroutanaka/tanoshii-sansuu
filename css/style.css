@@ -1986,3 +1986,112 @@ button.robot-cell:focus-visible {
   padding: 1px 8px;
   border-radius: 999px;
 }
+
+/* 水道方式タイル（おおきな かず） */
+.tile-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .85fr);
+  gap: 8px;
+  width: 100%;
+}
+.tile-board-bundle { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); }
+.tile-tray {
+  min-width: 0;
+  padding: 7px;
+  border: 2px solid #ddd6fe;
+  border-radius: 14px;
+  background: #f5f3ff;
+  text-align: center;
+}
+.tile-tray-label {
+  margin: 0 0 7px;
+  color: #4c1d95;
+  font-size: .87rem;
+  font-weight: 800;
+}
+.tile-area {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 76px;
+}
+.tile-plate {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  width: clamp(44px, 13vw, 62px);
+  aspect-ratio: 1;
+  border: 2px solid #7c3aed;
+  border-radius: 4px;
+  background: #ede9fe;
+  overflow: hidden;
+}
+.tile-plate span { border: .5px solid #c4b5fd; background: #ddd6fe; }
+.tile-rod {
+  display: grid;
+  grid-template-rows: repeat(10, 1fr);
+  width: clamp(13px, 4vw, 18px);
+  height: clamp(64px, 18vw, 86px);
+  border: 2px solid #047857;
+  border-radius: 4px;
+  background: #d1fae5;
+  overflow: hidden;
+}
+.tile-rod span { border-bottom: 1px solid #6ee7b7; background: #a7f3d0; }
+.tile-one {
+  width: clamp(15px, 4.5vw, 20px);
+  aspect-ratio: 1;
+  border: 2px solid #2563eb;
+  border-radius: 4px;
+  background: #93c5fd;
+}
+.tile-loose { justify-content: flex-start; }
+.tile-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: clamp(58px, 16vw, 78px);
+  min-height: 72px;
+  border: 3px dashed #94a3b8;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: .8rem;
+  font-weight: 800;
+}
+.tile-empty-zero { font-size: 1.7rem; line-height: 1; color: #475569; }
+.tile-count {
+  margin: 7px 0 0;
+  color: #4c1d95;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+.tile-reading {
+  margin: 8px 0 0;
+  text-align: center;
+  color: #4c1d95;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+.tile-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+.tile-control-group { display: grid; gap: 6px; }
+.tile-control-group .btn { min-height: 48px; font-size: 1rem; font-weight: 900; }
+.tile-done-btn {
+  width: 100%;
+  min-height: 54px;
+  margin-top: 10px;
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile-rod.anim-fruit { animation: none; }
+}
