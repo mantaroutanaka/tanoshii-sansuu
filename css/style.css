@@ -2046,6 +2046,47 @@ button.robot-cell:focus-visible {
   border-radius: 4px;
   background: #93c5fd;
 }
+/* 5のまとまり（五・二進法の補助）: オレンジの太枠で「まとまり」だと分かるように */
+.tile-five {
+  display: grid;
+  grid-template-rows: repeat(5, 1fr);
+  width: clamp(15px, 4.5vw, 20px);
+  height: clamp(64px, 18vw, 86px);
+  border: 3px solid #d97706;
+  border-radius: 4px;
+  background: #fef3c7;
+  overflow: hidden;
+}
+.tile-five span { border-bottom: 1px solid #fbbf24; background: #fde68a; }
+.tile-fifty {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(10, 1fr);
+  width: clamp(52px, 15vw, 72px);
+  height: clamp(64px, 18vw, 86px);
+  border: 3px solid #d97706;
+  border-radius: 4px;
+  background: #fef3c7;
+  overflow: hidden;
+}
+.tile-fifty span { border: .5px solid #fbbf24; background: #fde68a; }
+.tile-five-note {
+  margin: 2px 0 0;
+  min-height: 1em;
+  color: #b45309;
+  font-size: .8rem;
+  font-weight: 800;
+}
+.tile-five-reading { text-align: center; font-size: .95rem; }
+.bundle-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+.bundle-actions .btn { min-height: 52px; font-size: 1.05rem; font-weight: 900; }
+.bundle-actions .btn:disabled { opacity: .45; }
 .tile-loose { justify-content: flex-start; }
 .tile-empty {
   display: flex;
@@ -2093,5 +2134,5 @@ button.robot-cell:focus-visible {
   font-weight: 900;
 }
 @media (prefers-reduced-motion: reduce) {
-  .tile-rod.anim-fruit { animation: none; }
+  .tile-rod.anim-fruit, .tile-five.anim-fruit, .tile-fifty.anim-fruit { animation: none; }
 }

@@ -19,6 +19,22 @@
     return parts.join(' ');
   }
 
+  // 五・二進法の補助: 各位の数字を「5のまとまり＋残り」に分ける（位取りの読みが主、これは数える速さの補助）
+  function decomposeFive(total) {
+    const parts = decompose(total);
+    const split = digit => ({ fives: Math.floor(digit / 5), rest: digit % 5 });
+    return { hundreds: split(parts.hundreds), tens: split(parts.tens), ones: split(parts.ones) };
+  }
+
+  // 例: 78 → 「50の まとまりと 2ほん、5の まとまりと 3こ」。5未満の位は出さない
+  function fiveReading(total) {
+    const { tens, ones } = decompose(total);
+    const parts = [];
+    if (tens >= 5) parts.push(`50の まとまりと ${tens - 5}ほん`);
+    if (ones >= 5) parts.push(`5の まとまりと ${ones - 5}こ`);
+    return parts.join('、');
+  }
+
   function distractors(correct, min, max, interval = 1) {
     const alternatives = [correct - interval, correct + interval, correct - interval * 2,
       correct + interval * 2, correct - interval * 3, correct + interval * 3]
@@ -57,6 +73,26 @@
     return one;
   }
 
+  // 5のタイル: ばら5こを縦にまとめたもの（オレンジの枠で区別）
+  function fiveTile() {
+    const five = document.createElement('span');
+    five.className = 'tile-five';
+    five.setAttribute('aria-hidden', 'true');
+    five.dataset.value = '5';
+    for (let i = 0; i < 5; i++) five.append(tileCell());
+    return five;
+  }
+
+  // 50のタイル: 十の棒5ほん（5×10）をまとめたもの
+  function fiftyTile() {
+    const fifty = document.createElement('span');
+    fifty.className = 'tile-fifty';
+    fifty.setAttribute('aria-hidden', 'true');
+    fifty.dataset.value = '50';
+    for (let i = 0; i < 50; i++) fifty.append(tileCell());
+    return fifty;
+  }
+
   function emptyFrame() {
     const empty = document.createElement('span');
     empty.className = 'tile-empty';
@@ -67,9 +103,31 @@
 
   const PLACES = [
     { key: 'hundreds', label: 'ひゃくの くらい', unit: 'まい', make: plateTile },
-    { key: 'tens', label: 'じゅうの くらい', unit: 'ほん', make: rodTile },
-    { key: 'ones', label: 'いちの くらい', unit: 'こ', make: oneTile }
+    { key: 'tens', label: 'じゅうの くらい', unit: 'ほん', make: rodTile,
+      makeFive: fiftyTile, fiveName: '50の まとまり' },
+    { key: 'ones', label: 'いちの くらい', unit: 'こ', make: oneTile,
+      makeFive: fiveTile, fiveName: '5の まとまり' }
   ];
+
+  // 位の中身を描く。5以上は「5のまとまり（50/5タイル）＋残り」で見せ、1つずつ数えなくて済むようにする
+  function renderPlaceTiles(area, place, count) {
+    area.replaceChildren();
+    if (count === 0) {
+      area.append(emptyFrame());
+      return;
+    }
+    let rest = count;
+    if (place.makeFive && count >= 5) {
+      area.append(place.makeFive());
+      rest = count - 5;
+    }
+    for (let i = 0; i < rest; i++) area.append(place.make());
+  }
+
+  function fiveNote(place, count) {
+    if (!place.makeFive || count < 5) return '';
+    return `${place.fiveName}と ${count - 5}${place.unit}`;
+  }
 
   // 位ごとのトレイ。0の位は空っぽの枠（容器）を見せて、空位の0を意識させる
   function placeTray(place, count, { showCount = true } = {}) {
@@ -82,16 +140,15 @@
     area.className = 'tile-area';
     area.setAttribute('role', 'img');
     area.setAttribute('aria-label', `${place.label}に ${count}${place.unit}`);
-    if (count === 0) {
-      area.append(emptyFrame());
-    } else {
-      for (let i = 0; i < count; i++) area.append(place.make());
-    }
+    renderPlaceTiles(area, place, count);
     const countLabel = document.createElement('p');
     countLabel.className = 'tile-count';
     countLabel.textContent = showCount ? `${count}${place.unit}` : `？${place.unit}`;
-    tray.append(title, area, countLabel);
-    return { tray, area, countLabel };
+    const noteLabel = document.createElement('p');
+    noteLabel.className = 'tile-five-note';
+    noteLabel.textContent = showCount ? fiveNote(place, count) : '';
+    tray.append(title, area, countLabel, noteLabel);
+    return { tray, area, countLabel, noteLabel };
   }
 
   function tileBoard(total, options = {}) {
@@ -108,17 +165,18 @@
     return { board, trays, parts };
   }
 
-  // 既存の「10のたばづくり」: ばらのタイルを10こずつ棒にまとめる
+  // たばづくり: ばらのタイルを5こ・10こずつまとめる。棒が5ほんになったら50のまとまりに
   function bundleStep(total) {
     const { tens, ones } = decompose(total);
     return {
-      prompt: 'タイルを 10こずつ まとめて かぞえよう！',
+      prompt: 'タイルを 5こや 10こずつ まとめて かぞえよう！',
       answer: total,
       render(body, { answer, clearFeedback }) {
         const board = document.createElement('div');
         board.className = 'tile-board tile-board-bundle';
         const rodTray = placeTray(PLACES[1], 0);
         rodTray.area.replaceChildren();
+        rodTray.countLabel.textContent = '0ほん';
         const looseTray = document.createElement('div');
         looseTray.className = 'tile-tray tile-tray-ones';
         looseTray.innerHTML = '<p class="tile-tray-label">ばらの タイル</p>';
@@ -130,24 +188,35 @@
         const looseCount = document.createElement('p');
         looseCount.className = 'tile-count';
         looseCount.textContent = `${total}こ`;
-        looseTray.append(loose, looseCount);
+        const looseNote = document.createElement('p');
+        looseNote.className = 'tile-five-note';
+        looseTray.append(loose, looseCount, looseNote);
         board.append(rodTray.tray, looseTray);
 
         const question = document.createElement('div');
         question.className = 'bundle-question';
         const stages = [
-          { label: 'じゅうの タイルは なんほん？', correct: tens, options: distractors(tens, 0, 12) },
-          { label: 'ばらの タイルは なんこ？', correct: ones, options: distractors(ones, 0, 9) },
-          { label: 'ぜんぶで いくつ？', correct: total, options: distractors(total, 1, 120) }
+          { label: 'じゅうの タイルは なんほん？', correct: tens, options: distractors(tens, 0, 12) }
         ];
+        if (tens >= 5) stages.push({
+          label: '50の まとまりと あと なんほん？', correct: tens - 5,
+          options: distractors(tens - 5, 0, 9)
+        });
+        stages.push({ label: 'ばらの タイルは なんこ？', correct: ones, options: distractors(ones, 0, 9) });
+        if (ones >= 5) stages.push({
+          label: '5の まとまりと あと なんこ？', correct: ones - 5,
+          options: distractors(ones - 5, 0, 9)
+        });
+        stages.push({ label: 'ぜんぶで いくつ？', correct: total, options: distractors(total, 1, 120), last: true });
         function ask(index) {
-          const { label, correct, options } = stages[index];
+          const { label, correct, options, last } = stages[index];
           const prompt = document.createElement('p');
-          prompt.textContent = index === 2 ? `${reading(total)}。 ${label}` : label;
+          prompt.textContent = last ? `${reading(total)}。 ${label}` : label;
           prompt.className = 'bundle-prompt';
           const choices = app.stepChoices(options, value => {
-            if (index === 2) {
-              answer(value, `${total}は ${reading(total)} だね！`);
+            if (last) {
+              const aux = fiveReading(total);
+              answer(value, `${total}は ${reading(total)} だね！${aux ? `（${aux}）` : ''}`);
             } else if (value === correct) {
               app.soundTap();
               clearFeedback();
@@ -160,28 +229,72 @@
           question.replaceChildren(prompt, choices);
         }
 
-        const combine = app.stepButton('10こ まとめる！', () => {
-          const looseOnes = loose.querySelectorAll('.tile-one');
-          if (looseOnes.length < 10) return;
-          app.soundTap();
-          for (let i = 0; i < 10; i++) looseOnes[looseOnes.length - 1 - i].remove();
-          const rod = rodTile();
-          rod.classList.add('anim-fruit');
-          rodTray.area.append(rod);
-          const rods = rodTray.area.childElementCount;
+        const looseOnes = () => [...loose.querySelectorAll('.tile-one')];
+        const looseFives = () => [...loose.querySelectorAll('.tile-five')];
+        const looseValue = () => looseOnes().length + looseFives().length * 5;
+        let rods = 0;
+        let asked = false;
+
+        function refresh() {
+          const value = looseValue();
+          const fives = looseFives().length;
+          loose.setAttribute('aria-label', `ばらの タイルが ${value}こ`);
+          looseCount.textContent = `${value}こ`;
+          looseNote.textContent = fives > 0
+            ? `5の まとまり${fives}こと ばら${looseOnes().length}こ` : '';
+          if (value === 0 && !loose.querySelector('.tile-empty')) loose.append(emptyFrame());
           rodTray.area.setAttribute('aria-label', `じゅうの くらいに ${rods}ほん`);
           rodTray.countLabel.textContent = `${rods}ほん`;
-          const remaining = loose.querySelectorAll('.tile-one').length;
-          loose.setAttribute('aria-label', `ばらの タイルが ${remaining}こ`);
-          looseCount.textContent = `${remaining}こ`;
-          if (remaining === 0) loose.append(emptyFrame());
-          if (remaining < 10) {
+          rodTray.noteLabel.textContent = fiveNote(PLACES[1], rods);
+          makeFive.disabled = looseOnes().length < 5;
+          combine.disabled = value < 10;
+          if (value < 10 && !asked) {
+            asked = true;
+            makeFive.disabled = true;
             combine.disabled = true;
             ask(0);
             question.querySelector('button').focus({ preventScroll: true });
           }
+        }
+
+        const makeFive = app.stepButton('5こ まとめる！', () => {
+          const onesNow = looseOnes();
+          if (onesNow.length < 5) return;
+          app.soundTap();
+          onesNow.slice(-5).forEach(tile => tile.remove());
+          const five = fiveTile();
+          five.classList.add('anim-fruit');
+          const firstOne = loose.querySelector('.tile-one');
+          if (firstOne) loose.insertBefore(five, firstOne); else loose.append(five);
+          refresh();
+        }, 'btn-amber');
+
+        const combine = app.stepButton('10こ まとめる！', () => {
+          if (looseValue() < 10) return;
+          app.soundTap();
+          // 5のまとまり2こ、なければ5のまとまり＋ばら5こ、なければばら10こで棒にする
+          const fives = looseFives();
+          const onesNow = looseOnes();
+          if (fives.length >= 2) {
+            fives.slice(-2).forEach(tile => tile.remove());
+          } else if (fives.length === 1 && onesNow.length >= 5) {
+            fives[0].remove();
+            onesNow.slice(-5).forEach(tile => tile.remove());
+          } else {
+            onesNow.slice(-10).forEach(tile => tile.remove());
+          }
+          rods += 1;
+          renderPlaceTiles(rodTray.area, PLACES[1], rods);
+          const added = rodTray.area.lastElementChild;
+          if (added) added.classList.add('anim-fruit');
+          refresh();
         }, 'btn-emerald');
-        body.append(board, combine, question);
+
+        const actions = document.createElement('div');
+        actions.className = 'bundle-actions';
+        actions.append(makeFive, combine);
+        body.append(board, actions, question);
+        refresh();
       }
     };
   }
@@ -207,7 +320,8 @@
           if (index === stages.length) {
             prompt.textContent = `${reading(total)}。 ぜんぶで いくつ？`;
             const choices = app.stepChoices(distractors(total, 100, 999, 10), value => {
-              answer(value, `${total}は ${reading(total)} だね！`);
+              const aux = fiveReading(total);
+              answer(value, `${total}は ${reading(total)} だね！${aux ? `（${aux}）` : ''}`);
             });
             question.replaceChildren(prompt, choices);
             return;
@@ -220,6 +334,7 @@
               app.soundTap();
               clearFeedback();
               trays[place.key].countLabel.textContent = `${correct}${place.unit}`;
+              trays[place.key].noteLabel.textContent = fiveNote(place, correct);
               ask(index + 1);
               question.querySelector('button').focus({ preventScroll: true });
             } else {
@@ -245,29 +360,31 @@
         board.className = 'tile-board';
         const areas = {};
         const countLabels = {};
+        const noteLabels = {};
         PLACES.forEach(place => {
           const built = placeTray(place, 0);
           areas[place.key] = built.area;
           countLabels[place.key] = built.countLabel;
+          noteLabels[place.key] = built.noteLabel;
           board.append(built.tray);
         });
         const readingLabel = document.createElement('p');
         readingLabel.className = 'tile-reading';
+        const fiveLabel = document.createElement('p');
+        fiveLabel.className = 'tile-five-note tile-five-reading';
         function refresh() {
           PLACES.forEach(place => {
             const count = counts[place.key];
-            areas[place.key].replaceChildren();
-            if (count === 0) {
-              areas[place.key].append(emptyFrame());
-            } else {
-              for (let i = 0; i < count; i++) areas[place.key].append(place.make());
-            }
+            renderPlaceTiles(areas[place.key], place, count);
             areas[place.key].setAttribute('aria-label',
               `${place.label}に ${count}${place.unit}`);
             countLabels[place.key].textContent = `${count}${place.unit}`;
+            noteLabels[place.key].textContent = fiveNote(place, count);
           });
           readingLabel.textContent =
             `${counts.hundreds}まい ${counts.tens}ほん ${counts.ones}こ`;
+          const aux = fiveReading(counts.hundreds * 100 + counts.tens * 10 + counts.ones);
+          fiveLabel.textContent = aux ? `（${aux}）` : '';
         }
         const controls = document.createElement('div');
         controls.className = 'tile-controls';
@@ -286,20 +403,31 @@
             counts[place.key] -= 1;
             refresh();
           }, 'btn-soft-rose');
-          group.append(plus, minus);
+          group.append(plus);
+          if (place.makeFive) {
+            // 5のまとまりを一気に置く（50のまとまり／5のまとまり）
+            group.append(app.stepButton(`＋5${place.unit}`, () => {
+              if (counts[place.key] + 5 > 9) return;
+              app.soundTap();
+              counts[place.key] += 5;
+              refresh();
+            }, 'btn-soft-amber'));
+          }
+          group.append(minus);
           controls.append(group);
         });
         const done = app.stepButton('✨ できた！', () => {
           const built = counts.hundreds * 100 + counts.tens * 10 + counts.ones;
           if (built === total) {
-            answer(total, `${total}は ${reading(total)} だね！`);
+            const aux = fiveReading(total);
+            answer(total, `${total}は ${reading(total)} だね！${aux ? `（${aux}）` : ''}`);
           } else {
             answer(null, '', `いまは ${built}だよ。${total}に なるように なおそう！`);
           }
         }, 'btn-emerald');
         done.classList.add('tile-done-btn');
         refresh();
-        body.append(board, readingLabel, controls, done);
+        body.append(board, readingLabel, fiveLabel, controls, done);
       }
     };
   }
@@ -345,7 +473,12 @@
 
   const numberSteps = () => {
     const pool = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-    const bundles = app.shuffleArray(pool(11, 99)).slice(0, 3).map(bundleStep);
+    // 5のまとまり・50のまとまりを必ず体験できるよう、十の位・一の位が5以上の数を入れる
+    const bothFive = app.shuffleArray(pool(55, 99).filter(n => n % 10 >= 5)).slice(0, 1);
+    const tensFive = app.shuffleArray(pool(51, 99).filter(n => !bothFive.includes(n))).slice(0, 1);
+    const bundleRest = app.shuffleArray(pool(11, 99)
+      .filter(n => !bothFive.includes(n) && !tensFive.includes(n))).slice(0, 1);
+    const bundles = [...bothFive, ...tensFive, ...bundleRest].map(bundleStep);
     // 空位の0を含む数を必ず入れる（例: 203、240、105）
     const zeroTens = app.shuffleArray(pool(1, 9).flatMap(h =>
       pool(1, 9).map(o => h * 100 + o))).slice(0, 2);
@@ -373,5 +506,5 @@
   });
 
   // 検証用に純関数を公開する
-  app.bigNumberTiles = { decompose, reading };
+  app.bigNumberTiles = { decompose, reading, decomposeFive, fiveReading };
 })();
