@@ -50,35 +50,52 @@
     return a;
   }
 
-  // 間違えやすい候補から4択を作る（位の取り違え・5/50の見落とし等）
+  // まとまりの見落とし・位の入れ替え・数え違いを、同じ桁数で出す。
   function makeChoices(stageId, answer, rand) {
-    let pool;
     if (stageId === 'tile_flash_1') {
-      pool = TILE_VALUES.filter(v => v !== answer);
-    } else {
-      const { hundreds, tens, ones } = decompose(answer);
-      pool = [
-        answer - 1, answer + 1, answer - 5, answer + 5,
-        answer - 10, answer + 10, answer - 50, answer + 50,
-        answer - 100, answer + 100,
-        tens * 10 + ones,                       // 百の位の見落とし
-        hundreds * 100 + ones,                  // 十の位の見落とし（203→23型の逆）
-        hundreds * 100 + tens * 10,             // 一の位の見落とし
-        ones * 10 + tens,                       // 2けたの位の入れ替え
-        hundreds * 100 + ones * 10 + tens
-      ].filter(v => v > 0 && v !== answer);
+      const others = shuffled(TILE_VALUES.filter(v => v !== answer), rand).slice(0, 3);
+      return shuffled([answer, ...others], rand);
     }
-    const picks = [];
-    for (const v of shuffled([...new Set(pool)], rand)) {
-      if (picks.length >= 3) break;
-      picks.push(v);
-    }
-    let extra = answer + 2;
-    while (picks.length < 3) {
-      if (!picks.includes(extra) && extra !== answer) picks.push(extra);
-      extra += 1;
+    const { hundreds, tens, ones } = decompose(answer);
+    const singlePlace = stageId === 'tile_flash_2';
+    const rodsOnly = singlePlace && answer >= 10;
+    const min = singlePlace && !rodsOnly ? 1 : stageId === 'tile_flash_4' ? 100 : 10;
+    const max = singlePlace ? (rodsOnly ? 90 : 9) : stageId === 'tile_flash_4' ? 999 : 99;
+    const step = rodsOnly ? 10 : 1;
+    const candidates = [
+      !rodsOnly ? answer + (ones >= 5 ? -5 : 5) : null,
+      min >= 10 ? answer + (tens >= 5 ? -50 : 50) : null,
+      !singlePlace ? hundreds * 100 + ones * 10 + tens : null,
+      ...shuffled([
+        !rodsOnly && ones > 0 ? answer - 1 : null,
+        !rodsOnly && ones < 9 ? answer + 1 : null,
+        min >= 10 && tens > 0 ? answer - 10 : null,
+        min >= 10 && tens < 9 ? answer + 10 : null,
+        min === 100 && hundreds > 1 ? answer - 100 : null,
+        min === 100 && hundreds < 9 ? answer + 100 : null
+      ], rand)
+    ];
+    const picks = [...new Set(candidates.filter(v => v !== null && v !== answer &&
+      v >= min && v <= max && v % step === 0))].slice(0, 3);
+    for (let distance = step; picks.length < 3; distance += step) {
+      for (const v of [answer - distance, answer + distance]) {
+        if (picks.length < 3 && v >= min && v <= max && !picks.includes(v)) picks.push(v);
+      }
     }
     return shuffled([answer, ...picks], rand);
+  }
+
+  function tileEquation(total) {
+    const { hundreds, tens, ones } = decompose(total);
+    return [hundreds * 100, tens >= 5 ? 50 : 0, (tens % 5) * 10,
+      ones >= 5 ? 5 : 0, ones % 5].filter(Boolean).join(' ＋ ');
+  }
+
+  function evaluateRun(previousBestMs, elapsedMs, correct, total, targetSec) {
+    const perfect = total === 10 && correct === total;
+    const isNewBest = perfect && (!previousBestMs || elapsedMs < previousBestMs);
+    return { isNewBest, bestMs: isNewBest ? elapsedMs : previousBestMs,
+      targetCleared: perfect && elapsedMs <= targetSec * 1000 };
   }
 
   // 段階ごとの出題（10問）。rand は 0以上1未満を返す関数
@@ -151,13 +168,14 @@
   // Nodeでの検証用エクスポート（ブラウザでは無効）
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { STAGES, TILE_VALUES, decompose, breakdown,
-                       makeChoices, generateQuestions, recommendedStageId, formatTenths };
+                       makeChoices, generateQuestions, recommendedStageId, formatTenths, tileEquation, evaluateRun };
   }
   if (typeof window === 'undefined' || !window.SansuApp || !window.SansuApp.bigNumberTiles) return;
 
   const app = window.SansuApp;
   const tiles = app.bigNumberTiles;
-  const BEST_KEY = 'sansu_app_tile_flash_best_v1';
+  // v1と旧共通ベストは正答数不明のため残すだけにし、新しい集計には使わない。
+  const BEST_KEY = 'sansu_app_tile_flash_perfect_best_v2';
 
   function loadBest() {
     try { return JSON.parse(localStorage.getItem(BEST_KEY)) || {}; } catch (e) { return {}; }
@@ -343,9 +361,10 @@
 
       const bestMap = loadBest();
       const prevBest = bestMap[stage.id];
-      const isNewBest = !prevBest || elapsedMs < prevBest;
+      const { isNewBest, bestMs, targetCleared } =
+        evaluateRun(prevBest, elapsedMs, correctCount, questions.length, stage.targetSec);
       if (isNewBest) {
-        bestMap[stage.id] = elapsedMs;
+        bestMap[stage.id] = bestMs;
         saveBest(bestMap);
       }
       refreshRecommendedMark();
@@ -361,8 +380,10 @@
       timeLine.textContent = `⏱️ ${formatTenths(elapsedMs)}`;
       review.append(timeLine);
       const lines = [
-        isNewBest ? '🎉 じこベスト こうしん！' : `🏆 ベスト：${formatTenths(prevBest)}`,
-        elapsedMs <= stage.targetSec * 1000 ? '🎉 もくひょうクリア！' : `🎯 もくひょうは ${stage.targetSec}びょう`,
+        isNewBest ? '🎉 じこベスト こうしん！' : bestMs
+          ? `🏆 ぜんもんせいかいの ベスト：${formatTenths(bestMs)}`
+          : '🏆 ベストは ぜんもんせいかいで きろくするよ',
+        targetCleared ? '🎉 もくひょうクリア！' : `🎯 もくひょうは ${stage.targetSec}びょう`,
         `◎ せいかい：${correctCount} / ${questions.length}もん`
       ];
       lines.forEach(line => {
@@ -384,7 +405,14 @@
         mistakes.forEach(m => {
           const el = document.createElement('p');
           el.className = 'ta-review-mistake';
-          el.textContent = `${m.breakdown} ＝ ${m.answer}（${m.given} と こたえたね）`;
+          const diagram = questionTiles(stage.id, m.answer);
+          diagram.setAttribute('aria-label', m.breakdown);
+          const reading = document.createElement('p');
+          const parts = tileEquation(m.answer);
+          reading.textContent = parts === String(m.answer) ? m.breakdown : `${parts} ＝ ${m.answer}`;
+          const given = document.createElement('p');
+          given.textContent = `${m.given} と こたえたね。こたえは ${m.answer} だよ。`;
+          el.append(diagram, reading, given);
           review.append(el);
         });
       }
@@ -405,7 +433,9 @@
           firstTry: lastCorrect,
           render,
           result: (stars, total) => ({
-            source: stage.id, bestKey: stage.id, title: `タイルそくとう ${stage.title}`,
+            source: stage.id, measuredTime: {
+              elapsedText: formatTenths(elapsedMs), bestText: bestMs ? formatTenths(bestMs) : '', isNewBest
+            }, title: `タイルそくとう ${stage.title}`,
             praise: `${total}もん クリア！ タイムは ${formatTenths(elapsedMs)}`,
             stat1Label: 'クリア', stat1Val: total, stat1Unit: 'もん',
             stat2Label: 'せいかい', stat2Val: correctCount, stat2Unit: 'もん'
@@ -436,6 +466,8 @@
     id: stage.id, category: 'data', screen, card: index === 0 ? card : null,
     // 入口からはおすすめ段階で開始する（段階タブで自由に切り替え可、ロックなし）
     cardStart: () => start(refreshRecommendedMark()),
+    homeBestMs: () => loadBest()[stage.id],
+    formatHomeBest: formatTenths,
     start: () => start(stage)
   }));
   refreshRecommendedMark();

@@ -275,9 +275,16 @@ function updateHomeBadges() {
   // 登録型ゲームは同じ画面を共有するサブモードの記録を集約する。
   for (const mode of registeredModes.values()) {
     if (!mode.card) continue;
-    const keys = [...registeredModes.values()]
-      .filter(other => other.screen === mode.screen && (!other.card || other === mode))
-      .map(other => other.id);
+    const peers = [...registeredModes.values()]
+      .filter(other => other.screen === mode.screen && (!other.card || other === mode));
+    if (mode.homeBestMs) {
+      const values = peers.map(other => other.homeBestMs?.()).filter(v => Number.isFinite(v) && v > 0);
+      const badge = document.getElementById('best-badge-' + mode.id);
+      badge.classList.toggle('hidden', !values.length);
+      badge.textContent = values.length ? `🏆 ${mode.formatHomeBest(Math.min(...values))}` : '';
+      continue;
+    }
+    const keys = peers.map(other => other.id);
     const recordKeys = Object.keys(state.bestTimes).filter(key =>
       keys.some(id => key === id || key.startsWith(id + '_')));
     showMinBest('best-badge-' + mode.id, recordKeys);
@@ -386,7 +393,15 @@ function showResultScreen(opts) {
 
   const timeBox = document.getElementById('result-time-box');
   const recBadge = document.getElementById('result-new-record-badge');
-  if (state.stopwatchEnabled) {
+  if (opts.measuredTime) {
+    // 独自の計測・採点結果を表示するだけ。共通ベストには書き込まない。
+    const { elapsedText, bestText, isNewBest } = opts.measuredTime;
+    timeBox.classList.remove('hidden');
+    document.getElementById('result-time-text').textContent = elapsedText;
+    recBadge.classList.toggle('hidden', !isNewBest);
+    document.getElementById('result-best-text').textContent = bestText
+      ? `🏆 ベストタイム：${bestText}` : 'ベストは ぜんもんせいかいで きろくするよ';
+  } else if (state.stopwatchEnabled) {
     timeBox.classList.remove('hidden');
     document.getElementById('result-time-text').textContent = formatJapaneseTime(elapsedSeconds);
     const prev = state.bestTimes[opts.bestKey];
