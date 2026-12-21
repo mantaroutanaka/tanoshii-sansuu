@@ -495,15 +495,173 @@
     return [...bundles, ...reads, ...builds];
   };
 
+
+  // 数を変える操作（1こ足す／引く）と、数を保つ交換を別にする。
+  const exchangeOps = {
+    add:    { label: '1こ たす',                 type: 'change', delta: [1, 0, 0, 0] },
+    remove: { label: '1こ へらす',               type: 'change', delta: [-1, 0, 0, 0] },
+    bundle: { label: '10こを ぼう1ほんに',      type: 'exchange', delta: [-10, 1, 0, 0] },
+    plate:  { label: 'ぼう10ほんを いた1まいに', type: 'exchange', delta: [0, -10, 0, 1] },
+    rods:   { label: 'いた1まいを ぼう10ほんに', type: 'exchange', delta: [0, 10, 0, -1] },
+    halves: { label: 'いた1まいを 50のまとまり2つに', type: 'exchange', delta: [0, 0, 2, -1] },
+    whole:  { label: '50のまとまり2つを いた1まいに', type: 'exchange', delta: [0, 0, -2, 1] }
+  };
+  const exchangeKeys = ['ones', 'rods', 'halves', 'plates'];
+  const exchangeValues = [1, 10, 50, 100];
+
+  function exchangeTotal(state) {
+    return exchangeKeys.reduce((total, key, index) => total + state[key] * exchangeValues[index], 0);
+  }
+
+  function applyExchange(state, operation) {
+    if (!Object.hasOwn(exchangeOps, operation)) return null;
+    const next = Object.fromEntries(exchangeKeys.map((key, index) =>
+      [key, state[key] + exchangeOps[operation].delta[index]]));
+    return Object.values(next).some(value => value < 0) ? null : next;
+  }
+
+  const exchangeScenarios = [
+    {
+      prompt: '1こずつ たしてみよう',
+      start: { ones: 8, rods: 9, halves: 0, plates: 0 },
+      operations: ['add', 'add', 'bundle', 'plate', 'add']
+    },
+    {
+      prompt: '100の いたと 10の ぼう',
+      start: { ones: 1, rods: 0, halves: 0, plates: 1 },
+      operations: ['rods', 'plate']
+    },
+    {
+      prompt: '100の いたと 50の まとまり',
+      start: { ones: 1, rods: 0, halves: 0, plates: 1 },
+      operations: ['halves', 'whole', 'remove']
+    }
+  ];
+
+  function exchangeStep(scenario) {
+    const finalState = scenario.operations.reduce(applyExchange, scenario.start);
+    return {
+      prompt: scenario.prompt,
+      answer: exchangeTotal(finalState),
+      render(body, { answer, clearFeedback }) {
+        let shown = scenario.start;
+        let index = 0;
+        const board = document.createElement('div');
+        board.className = 'exchange-board';
+        const caption = document.createElement('p');
+        caption.className = 'exchange-caption';
+        caption.setAttribute('aria-live', 'polite');
+        const controls = document.createElement('div');
+        controls.className = 'exchange-controls';
+        body.append(caption, board, controls);
+
+        function renderTiles() {
+          // 個々の図形の単位を伝える。合計は読み上げにも埋め込まない。
+          const groups = [
+            ['plates', '100の いた', plateTile],
+            ['halves', '50の まとまり', fiftyTile],
+            ['rods', '10の ぼう', rodTile],
+            ['ones', 'ばら', oneTile]
+          ];
+          board.replaceChildren();
+          for (const [key, label, make] of groups) {
+            if (key !== 'ones' && shown[key] === 0) continue;
+            const section = document.createElement('div');
+            section.className = 'exchange-group';
+            const name = document.createElement('p');
+            name.textContent = label;
+            const tiles = document.createElement('div');
+            tiles.className = 'exchange-tiles';
+            for (let i = 0; i < shown[key]; i++) {
+              const tile = make();
+              tile.removeAttribute('aria-hidden');
+              tile.setAttribute('role', 'img');
+              tile.setAttribute('aria-label', label);
+              // 10本／10個なら、5＋5が見えるように区切る。
+              if (i % 5 === 0) {
+                const block = document.createElement('div');
+                block.className = 'exchange-block';
+                tiles.append(block);
+              }
+              tiles.lastElementChild.append(tile);
+            }
+            if (shown[key] === 0) {
+              const none = document.createElement('span');
+              none.textContent = 'なし';
+              tiles.append(none);
+            }
+            section.append(name, tiles);
+            board.append(section);
+          }
+        }
+
+        function moveFocus() {
+          controls.querySelector('button')?.focus({ preventScroll: true });
+        }
+
+        function ask(operation, focus = true) {
+          const total = exchangeTotal(shown);
+          caption.textContent = operation ? 'いま、ぜんぶで いくつ？' : 'ぜんぶで いくつ？';
+          const options = app.shuffleArray([total - 1, total, total + 1]);
+          const choices = app.stepChoices(options, value => {
+            if (value !== total) {
+              answer(null);
+              return;
+            }
+            if (index === scenario.operations.length) {
+              answer(value, operation && exchangeOps[operation].type === 'exchange'
+                ? 'かたちが かわっても、かずは おなじ！'
+                : operation === 'add' ? '1こ たすと、かずも 1 ふえるね！'
+                  : '1こ へらすと、かずも 1 へるね！');
+              return;
+            }
+            clearFeedback();
+            app.soundTap();
+            showAction(operation, total);
+          });
+          controls.replaceChildren(choices);
+          if (focus) moveFocus();
+        }
+
+        function showAction(previous, total) {
+          const op = scenario.operations[index];
+          const action = exchangeOps[op];
+          caption.textContent = previous && exchangeOps[previous].type === 'exchange'
+            ? total + 'の まま。かたちだけが かわったね。'
+            : total + 'だね。つぎは どうなるかな？';
+          const button = app.stepButton(action.label, () => {
+            const next = applyExchange(shown, op);
+            if (!next) return;
+            app.soundTap();
+            shown = next;
+            index++;
+            renderTiles();
+            ask(op);
+          }, action.type === 'change' ? 'btn-soft-sky' : 'btn-soft-amber');
+          controls.replaceChildren(button);
+          moveFocus();
+        }
+
+        renderTiles();
+        ask(null, false);
+      }
+    };
+  }
+
   app.registerStepQuiz({
     id: 'big-number', category: 'data', title: 'おおきな かず・タイルの くらい',
-    icon: '🔟', subtext: 'タイルで かずを よむ・つくる／かずの せん', style: 'btn-purple',
+    icon: '🔟', subtext: 'よむ・つくる／かずの せん／まとめる・ほどく', style: 'btn-purple',
     modes: [
       { id: 'number_bundle', title: 'タイルで おおきな かず', createSteps: numberSteps },
       { id: 'number_line', title: 'かずの せん', createSteps: () =>
-        [1, 1, ...app.shuffleArray([2, 2, 5, 5, 10, 10, 2, 5])].map(lineStep) }
+        [1, 1, ...app.shuffleArray([2, 2, 5, 5, 10, 10, 2, 5])].map(lineStep) },
+      { id: 'number_exchange', title: 'まとめる・ほどく', createSteps: () => exchangeScenarios.map(exchangeStep) }
     ]
   });
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { exchangeTotal, applyExchange, exchangeScenarios };
+  }
 
   // 検証用に純関数を公開する。タイル描画はタイル即答ドリル（tile-flash.js）と共有する
   app.bigNumberTiles = {

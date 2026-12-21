@@ -1991,6 +1991,23 @@ button.robot-cell:focus-visible {
 }
 
 /* 水道方式タイル（おおきな かず） */
+/* まとめる・ほどく: タイルは同じ寸法で、まとまりごとに折り返す */
+.exchange-board { display: grid; gap: 8px; min-width: 0; }
+.exchange-group {
+  min-width: 0;
+  padding: 8px;
+  border: 2px solid #ddd6fe;
+  border-radius: 12px;
+  background: #f5f3ff;
+}
+.exchange-group p { margin: 0 0 6px; font-weight: 800; color: #4c1d95; }
+.exchange-tiles, .exchange-block { display: flex; flex-wrap: wrap; align-items: flex-start; }
+.exchange-tiles { gap: 8px; }
+.exchange-block { max-width: 100%; gap: 2px; }
+.exchange-caption { margin: 0; font-weight: 800; }
+.exchange-controls { min-width: 0; }
+.exchange-controls > .btn { min-height: 44px; width: 100%; white-space: normal; }
+
 .tile-board {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, .85fr);
