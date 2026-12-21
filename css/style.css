@@ -2020,59 +2020,41 @@ button.robot-cell:focus-visible {
   gap: 4px;
   min-height: 76px;
 }
-.tile-plate {
+/* 狭い画面では百の板を上段に並べ、下段に十と一を置く */
+@media (max-width: 500px) {
+  .tile-board:has(.tile-tray-hundreds) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .tile-tray-hundreds { grid-column: 1 / -1; }
+}
+
+/* 問題、位、画面幅にかかわらず1マスは同じ正方形 */
+.tile-one, .tile-five, .tile-rod, .tile-fifty, .tile-plate {
+  --tile-unit: 10px;
+  --cols: 1;
+  --rows: 1;
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  width: clamp(44px, 13vw, 62px);
-  aspect-ratio: 1;
-  border: 2px solid #7c3aed;
-  border-radius: 4px;
-  background: #ede9fe;
-  overflow: hidden;
+  flex: none;
+  grid-template-columns: repeat(var(--cols), var(--tile-unit));
+  grid-template-rows: repeat(var(--rows), var(--tile-unit));
+  width: calc(var(--cols) * var(--tile-unit));
+  height: calc(var(--rows) * var(--tile-unit));
+  /* 枠線でマスの寸法が変わらないようにする */
+  outline: 1px solid var(--edge);
+  outline-offset: -1px;
 }
-.tile-plate span { border: .5px solid #c4b5fd; background: #ddd6fe; }
-.tile-rod {
-  display: grid;
-  grid-template-rows: repeat(10, 1fr);
-  width: clamp(13px, 4vw, 18px);
-  height: clamp(64px, 18vw, 86px);
-  border: 2px solid #047857;
-  border-radius: 4px;
-  background: #d1fae5;
-  overflow: hidden;
+.tile-one { --edge: #2563eb; background: #93c5fd; }
+.tile-five { --rows: 5; }
+.tile-rod { --rows: 10; --edge: #047857; }
+.tile-fifty { --cols: 5; --rows: 10; }
+.tile-plate { --cols: 10; --rows: 10; --edge: #7c3aed; }
+.tile-five, .tile-fifty { --edge: #d97706; }
+.tile-five span, .tile-fifty span { background: #fde68a; color: #d97706; }
+.tile-rod span { background: #a7f3d0; color: #059669; }
+.tile-plate span { background: #ddd6fe; color: #9976da; }
+.tile-five span, .tile-fifty span, .tile-rod span, .tile-plate span {
+  box-shadow: inset -1px -1px currentColor;
 }
-.tile-rod span { border-bottom: 1px solid #6ee7b7; background: #a7f3d0; }
-.tile-one {
-  width: clamp(15px, 4.5vw, 20px);
-  aspect-ratio: 1;
-  border: 2px solid #2563eb;
-  border-radius: 4px;
-  background: #93c5fd;
-}
-/* 5のまとまり（五・二進法の補助）: オレンジの太枠で「まとまり」だと分かるように */
-.tile-five {
-  display: grid;
-  grid-template-rows: repeat(5, 1fr);
-  width: clamp(15px, 4.5vw, 20px);
-  height: clamp(64px, 18vw, 86px);
-  border: 3px solid #d97706;
-  border-radius: 4px;
-  background: #fef3c7;
-  overflow: hidden;
-}
-.tile-five span { border-bottom: 1px solid #fbbf24; background: #fde68a; }
-.tile-fifty {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-rows: repeat(10, 1fr);
-  width: clamp(52px, 15vw, 72px);
-  height: clamp(64px, 18vw, 86px);
-  border: 3px solid #d97706;
-  border-radius: 4px;
-  background: #fef3c7;
-  overflow: hidden;
-}
-.tile-fifty span { border: .5px solid #fbbf24; background: #fde68a; }
 .tile-five-note {
   margin: 2px 0 0;
   min-height: 1em;
@@ -2137,9 +2119,8 @@ button.robot-cell:focus-visible {
   font-size: 1.15rem;
   font-weight: 900;
 }
-@media (prefers-reduced-motion: reduce) {
-  .tile-rod.anim-fruit, .tile-five.anim-fruit, .tile-fifty.anim-fruit { animation: none; }
-}
+/* まとめる瞬間も寸法を保つ */
+.tile-area .anim-fruit { animation: none; }
 
 /* タイルそくとうドリル: タイルを大きく見せて即答させる */
 .tile-flash-prompt {
@@ -2156,26 +2137,10 @@ button.robot-cell:focus-visible {
   min-height: 150px;
   padding: 10px 4px;
 }
-/* ①②は1種類・1つの位を大きく */
-.tile-flash-area > .tile-one { width: clamp(44px, 14vw, 64px); }
-.tile-flash-area > .tile-five,
-.tile-flash-area > .tile-rod { width: clamp(30px, 9vw, 44px); height: clamp(130px, 36vw, 180px); }
-.tile-flash-area > .tile-fifty { width: clamp(110px, 32vw, 150px); height: clamp(130px, 36vw, 180px); }
-.tile-flash-area > .tile-plate { width: clamp(130px, 38vw, 180px); }
 .tile-flash-single-place { min-height: 150px; align-items: center; }
-.tile-flash-single-place .tile-five,
-.tile-flash-single-place .tile-rod { width: clamp(26px, 8vw, 38px); height: clamp(120px, 34vw, 165px); }
-.tile-flash-single-place .tile-fifty { width: clamp(100px, 30vw, 140px); height: clamp(120px, 34vw, 165px); }
-.tile-flash-single-place .tile-one { width: clamp(34px, 10vw, 48px); }
 /* ③④は位のトレイ（名前・個数なし）。2けたは2列 */
 .tile-flash-board-2digit { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); }
 .tile-flash-board .tile-area { min-height: 110px; align-content: center; }
-/* ④3けたで板9枚でもスマホ幅で2枚並び・5行に収まる大きさにする
-   （15vwだと390px幅で約59px、百のトレイ内幅約116pxに2枚並ばず1列になる） */
-.tile-flash-board .tile-plate { width: clamp(40px, 12vw, 72px); }
-.tile-flash-board .tile-fifty { width: clamp(60px, 17vw, 80px); height: clamp(84px, 24vw, 110px); }
-.tile-flash-board .tile-rod,
-.tile-flash-board .tile-five { height: clamp(84px, 24vw, 110px); }
 .tile-flash-choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
