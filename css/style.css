@@ -2020,15 +2020,17 @@ button.robot-cell:focus-visible {
   gap: 4px;
   min-height: 76px;
 }
-/* 位をまたいで同じ正方形を使う。百の列に板2枚とすき間が入る寸法 */
-.tile-board {
-  container-type: inline-size;
-  --tile-unit: min(9px, calc(2.1cqw - 1.5px));
+/* 狭い画面では百の板を上段に並べ、下段に十と一を置く */
+@media (max-width: 500px) {
+  .tile-board:has(.tile-tray-hundreds) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .tile-tray-hundreds { grid-column: 1 / -1; }
 }
-.tile-board-bundle, .tile-flash-board-2digit {
-  --tile-unit: min(14px, 3cqw);
-}
+
+/* 問題、位、画面幅にかかわらず1マスは同じ正方形 */
 .tile-one, .tile-five, .tile-rod, .tile-fifty, .tile-plate {
+  --tile-unit: 10px;
   --cols: 1;
   --rows: 1;
   display: grid;
@@ -2117,9 +2119,8 @@ button.robot-cell:focus-visible {
   font-size: 1.15rem;
   font-weight: 900;
 }
-@media (prefers-reduced-motion: reduce) {
-  .tile-rod.anim-fruit, .tile-five.anim-fruit, .tile-fifty.anim-fruit { animation: none; }
-}
+/* まとめる瞬間も寸法を保つ */
+.tile-area .anim-fruit { animation: none; }
 
 /* タイルそくとうドリル: タイルを大きく見せて即答させる */
 .tile-flash-prompt {
@@ -2136,7 +2137,6 @@ button.robot-cell:focus-visible {
   min-height: 150px;
   padding: 10px 4px;
 }
-.tile-flash-area { --tile-unit: clamp(13px, 3.8vw, 18px); }
 .tile-flash-single-place { min-height: 150px; align-items: center; }
 /* ③④は位のトレイ（名前・個数なし）。2けたは2列 */
 .tile-flash-board-2digit { grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); }
